@@ -63,7 +63,7 @@ for per in S:
 json.dump(S, open(os.path.join(R, 'v4.json'), 'w'), indent=1)
 
 f = lambda x: f"{x:.2f}".replace('.', '{,}').replace('-', '$-$')
-ms = lambda v: f(np.mean(v)) + (f" $\\pm$ {f(np.std(v))}" if len(v) > 1 else '')
+ms = lambda v: f(np.mean(v)) + (f" $\\pm$ {f(np.std(v, ddof=1))}" if len(v) > 1 else '')
 names = [('orig', 'PPO (mô hình đề xuất)'), ('a2c', 'A2C'), ('direct', 'Tối ưu Sharpe trực tiếp, phí 10 bps'),
          ('direct_tier', 'Tối ưu Sharpe trực tiếp, phí theo TK'), ('rule', 'Quy tắc bậc thấp (không học)')]
 tb = ("\\begin{tabular}{@{}lcccccc@{}}\n\\toprule\n & \\multicolumn{2}{c}{Kiểm tra 2024--2025} & \\multicolumn{2}{c}{Cuốn chiếu 2020--2025}"

@@ -82,7 +82,7 @@ for per in S:
 json.dump(S, open(os.path.join(R, 'v3.json'), 'w'), indent=1)
 
 f = lambda x: f"{x:.2f}".replace('.', '{,}').replace('-', '$-$')
-ms = lambda v: f(np.mean(v)) + (f" $\\pm$ {f(np.std(v))}" if len(v) > 1 else '')
+ms = lambda v: f(np.mean(v)) + (f" $\\pm$ {f(np.std(v, ddof=1))}" if len(v) > 1 else '')
 names = [('orig', 'PPO gốc (thưởng DSR, phí 10 bps, 12 vòng)'), ('tier', '(A) Học với phí theo thanh khoản'),
          ('excess', '(B) Thưởng trên lợi suất vượt quy tắc, 20 vòng'), ('long20', 'Đối chứng: thưởng DSR, 20 vòng'),
          ('rule', 'Quy tắc bậc thấp (không học)')]
