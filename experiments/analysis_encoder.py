@@ -84,16 +84,16 @@ json.dump(S, open(os.path.join(R, 'encoder.json'), 'w'), indent=1)
 
 f = lambda x, d=2: f"{x:.{d}f}".replace('.', '{,}').replace('-', '$-$')
 ms = lambda v: f"{f(np.mean(v))} $\\pm$ {f(np.std(v, ddof=1))}"
-tb = ("\\begin{tabular}{@{}llcccccc@{}}\n\\toprule\n & & & \\multicolumn{2}{c}{Tỷ số Sharpe} & & & \\\\\n\\cmidrule(lr){4-5}\n"
-      "Giai đoạn & Bộ mã hóa & Số hạt giống & 10 bps & Theo TK & MDD & Luân chuyển & Chênh lệch (LSTM $-$ TF), $p$ \\\\\n\\midrule\n")
-lab = {'test': 'Kiểm tra 2024--2025', 'wf': 'Cuốn chiếu 2020--2025', 'liq': 'Tập thanh khoản'}
-for per in ('test', 'wf', 'liq'):
-    for e, name in (('tf', 'Transformer'), ('lstm', 'LSTM')):
-        v = S[per][e]; bt = S[per]['boot_tier']
-        last = (f"{f(bt['diff'])} [{f(bt['lo'])}; {f(bt['hi'])}], {f(bt['p_lstm_not_better'])}" if e == 'lstm' else '')
-        tb += (f"{lab[per] if e == 'tf' else ''} & {name} & {len(v['seeds'])} & {ms(v['flat'])} & {ms(v['tier'])} & "
-               f"{f(np.mean(v['mdd']) * 100, 1)}\\% & {f(np.mean(v['turn']))} & {last} \\\\\n")
-    if per != 'liq': tb += "\\addlinespace\n"
+# cùng khuôn với bảng v3/v4: mỗi hàng một mô hình, mỗi bài kiểm tra hai cột phí
+V3 = json.load(open(os.path.join(R, 'v3.json')))
+PER = ('test', 'wf', 'liq')
+tb = ("\\begin{tabular}{@{}lcccccc@{}}\n\\toprule\n & \\multicolumn{2}{c}{Kiểm tra 2024--2025} & \\multicolumn{2}{c}{Cuốn chiếu 2020--2025}"
+      " & \\multicolumn{2}{c}{Tập thanh khoản} \\\\\n\\cmidrule(lr){2-3}\\cmidrule(lr){4-5}\\cmidrule(lr){6-7}\n"
+      "Mô hình & 10 bps & Theo TK & 10 bps & Theo TK & 10 bps & Theo TK \\\\\n\\midrule\n")
+for e, name in (('tf', 'Transformer + GAT (mô hình đề xuất)'), ('lstm', 'LSTM + GAT')):
+    tb += name + ''.join(f" & {ms(S[p][e][k])}" for p in PER for k in ('flat', 'tier')) + " \\\\\n"
+tb += "\\midrule\n"
+tb += "Quy tắc bậc thấp (không học)" + ''.join(f" & {f(V3[p]['rule'][k][0])}" for p in PER for k in ('flat', 'tier')) + " \\\\\n"
 tb += "\\bottomrule\n\\end{tabular}\n"
 open(os.path.join(TAB, 'encoder.tex'), 'w').write(tb)
 
