@@ -36,6 +36,7 @@ Tệp & Nội dung \\
 \texttt{experiments/sens\_weights.py} & Độ nhạy theo số mã nắm giữ và trần tỷ trọng, tính lại từ mô hình đã huấn luyện (Mục~\ref{sec:robust2}). \\
 \texttt{experiments/train\_v3.py}, \texttt{analysis\_v3.py} & Huấn luyện lại PPO với phí theo thanh khoản và thưởng trên lợi suất vượt quy tắc (Mục~\ref{sec:rlimprove}). \\
 \texttt{experiments/train\_v4.py}, \texttt{analysis\_v4.py} & Thay PPO bằng A2C hoặc tối ưu Sharpe trực tiếp (Mục~\ref{sec:algo}). \\
+\texttt{experiments/run\_extra3.py}, \texttt{analysis\_encoder.py} & Đưa mọi biến thể lên 10 hạt giống; so sánh Transformer + GAT với LSTM + GAT qua cùng ba bài kiểm tra, bootstrap cho các so sánh biến thể (Mục~\ref{sec:ablation}). \\
 \texttt{experiments/build\_liquid\_cache.py} & Dựng tập cổ phiếu thanh khoản tốt. \\
 \texttt{experiments/analysis\_*.py}, \texttt{make\_tables.py} & Tổng hợp kết quả, vẽ hình và sinh bảng của luận văn. \\
 \bottomrule
@@ -63,6 +64,9 @@ python run_extra.py            # cuon chieu, them hat giong, tap thanh khoan
 python baselines_extra.py liq  # doi chung tren tap thanh khoan
 python baselines_extra.py wf   # doi chung 2020-2025
 python run_extra2.py           # them hat giong cuon chieu 4-8, tap thanh khoan
+python run_extra3.py          # 10 hat giong moi bien the, LSTM+GAT
+python analysis_results.py    # chay lai sau run_extra3
+python make_tables.py         # chay lai sau run_extra3
 python baselines_extra.py liq60 # mang chua huan luyen, A60, thanh khoan
 python supervised.py          # thay PPO bang hoc co giam sat
 python lowdeg_variants.py     # quy tac bac thap tren cac do thi
@@ -75,6 +79,7 @@ python train_v3.py 4          # hai cai tien cho PPO
 python analysis_v3.py         # bang ket qua cai tien
 python train_v4.py 4          # A2C, toi uu Sharpe truc tiep
 python analysis_v4.py         # bang ket qua
+python analysis_encoder.py    # Transformer so voi LSTM, cung hat giong
 python analysis_extra.py       # bang va hinh cuon chieu, thanh khoan
 \end{verbatim}}
 

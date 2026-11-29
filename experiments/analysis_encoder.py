@@ -83,7 +83,7 @@ for per, get in (('test', lambda c: series_single(f'{c}_seed*.pkl', 'A250')),
 json.dump(S, open(os.path.join(R, 'encoder.json'), 'w'), indent=1)
 
 f = lambda x, d=2: f"{x:.{d}f}".replace('.', '{,}').replace('-', '$-$')
-ms = lambda v: f"{f(np.mean(v))} $\\pm$ {f(np.std(v))}"
+ms = lambda v: f"{f(np.mean(v))} $\\pm$ {f(np.std(v, ddof=1))}"
 tb = ("\\begin{tabular}{@{}llcccccc@{}}\n\\toprule\n & & & \\multicolumn{2}{c}{Tỷ số Sharpe} & & & \\\\\n\\cmidrule(lr){4-5}\n"
       "Giai đoạn & Bộ mã hóa & Số hạt giống & 10 bps & Theo TK & MDD & Luân chuyển & Chênh lệch (LSTM $-$ TF), $p$ \\\\\n\\midrule\n")
 lab = {'test': 'Kiểm tra 2024--2025', 'wf': 'Cuốn chiếu 2020--2025', 'liq': 'Tập thanh khoản'}
@@ -96,3 +96,15 @@ for per in ('test', 'wf', 'liq'):
     if per != 'liq': tb += "\\addlinespace\n"
 tb += "\\bottomrule\n\\end{tabular}\n"
 open(os.path.join(TAB, 'encoder.tex'), 'w').write(tb)
+
+# Bootstrap cho các so sánh trong bảng biến thể (kiểm tra 2024–2025, 10 hạt giống mỗi cấu hình, phí 10 bps):
+# chuỗi lợi suất trung bình các hạt giống của cấu hình thứ nhất trừ cấu hình thứ hai.
+avg = lambda c: np.mean(series_single(f'{c}_seed*.pkl', 'A250')[1], 0)
+AB = {}
+for a, b in (('tf_gat_long', 'tf_nograph'), ('tf_gat_long', 'tf_gcn_long'), ('tf_gat_long', 'lstm_nograph'),
+             ('tf_gat_long', 'gru_nograph'), ('lstm_gat_long', 'lstm_nograph'), ('tf_gat_long', 'full')):
+    d, lo, hi, p = boot_diff(avg(a), avg(b))
+    AB[f'{a}-{b}'] = {'diff': d, 'lo': lo, 'hi': hi, 'p_not_better': p}
+    print(a, b, AB[f'{a}-{b}'], flush=True)
+S['ablation_boot'] = AB
+json.dump(S, open(os.path.join(R, 'encoder.json'), 'w'), indent=1)

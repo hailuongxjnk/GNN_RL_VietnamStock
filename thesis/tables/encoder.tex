@@ -1,0 +1,16 @@
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+ & & & \multicolumn{2}{c}{Tỷ số Sharpe} & & & \\
+\cmidrule(lr){4-5}
+Giai đoạn & Bộ mã hóa & Số hạt giống & 10 bps & Theo TK & MDD & Luân chuyển & Chênh lệch (LSTM $-$ TF), $p$ \\
+\midrule
+Kiểm tra 2024--2025 & Transformer & 10 & 1{,}25 $\pm$ 0{,}19 & 1{,}13 $\pm$ 0{,}15 & $-$7{,}7\% & 0{,}64 &  \\
+ & LSTM & 10 & 1{,}31 $\pm$ 0{,}45 & 1{,}12 $\pm$ 0{,}49 & $-$5{,}8\% & 0{,}71 & 0{,}15 [$-$0{,}27; 0{,}55], 0{,}23 \\
+\addlinespace
+Cuốn chiếu 2020--2025 & Transformer & 8 & 0{,}63 $\pm$ 0{,}19 & 0{,}54 $\pm$ 0{,}19 & $-$40{,}2\% & 0{,}69 &  \\
+ & LSTM & 8 & 0{,}65 $\pm$ 0{,}18 & 0{,}54 $\pm$ 0{,}19 & $-$36{,}8\% & 0{,}87 & 0{,}00 [$-$0{,}19; 0{,}18], 0{,}52 \\
+\addlinespace
+Tập thanh khoản & Transformer & 10 & 0{,}80 $\pm$ 0{,}22 & 0{,}70 $\pm$ 0{,}23 & $-$15{,}5\% & 0{,}88 &  \\
+ & LSTM & 10 & 0{,}83 $\pm$ 0{,}23 & 0{,}69 $\pm$ 0{,}24 & $-$12{,}9\% & 1{,}13 & 0{,}04 [$-$0{,}23; 0{,}44], 0{,}35 \\
+\bottomrule
+\end{tabular}
