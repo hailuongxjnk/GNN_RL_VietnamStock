@@ -138,6 +138,8 @@ Về mặt tài chính, lựa chọn này có ý nghĩa rõ ràng: một danh m�
 
 Bảng~\ref{tab:picks} cũng cho thấy một hệ quả cần thận trọng: các cổ phiếu được chọn có độ kém thanh khoản ở phân vị 0,67 và tỷ lệ phiên giá đứng yên ở phân vị 0,62 (trung bình 21\% số phiên trong 60 phiên gần nhất không đổi giá, so với 14\% của toàn bộ tập cổ phiếu). Cổ phiếu ít giao dịch thường ít tương quan với thị trường một phần vì giá của chúng phản ứng chậm; độ biến động đo được của chúng có thể thấp hơn rủi ro thực, và việc giao dịch 5\% giá trị danh mục ở các mã này trong một phiên là khó với danh mục quy mô lớn. Quy tắc ``ít liên kết nhất trong nhóm thanh khoản tốt'' ở Bảng~\ref{tab:structural} cho thấy lợi ích của tiêu chí liên kết thấp vẫn còn khi giới hạn ở nửa cổ phiếu thanh khoản tốt hơn (Sharpe 1,24; lợi suất 33,4\%), nên hiệu ứng không hoàn toàn do thanh khoản; ảnh hưởng của thanh khoản đến kết quả của chính mô hình được kiểm chứng trực tiếp ở Mục~\ref{sec:liquid}.
 
+\textit{Tách lợi ích của đồ thị dài hạn khỏi ảnh hưởng của thanh khoản.} Nếu đồ thị dài hạn chỉ tốt hơn vì đẩy danh mục sang cổ phiếu kém thanh khoản, thì các mã nó chọn phải kém thanh khoản hơn các mã do biến thể đồ thị ngắn hạn chọn. Thực tế không như vậy: tính trên 10 hạt giống, phân vị kém thanh khoản trung bình của các mã được nắm giữ là 0,67 với đồ thị dài hạn và 0,64 với đồ thị ngắn hạn -- gần như bằng nhau -- trong khi tỷ số Sharpe chênh nhau 0,46. Ưu thế của đồ thị dài hạn so với ngắn hạn cũng còn nguyên trên tập cổ phiếu thanh khoản tốt (0,80 so với 0,46; Mục~\ref{sec:liquid}). Vì vậy, kết luận chính của luận văn -- đồ thị dài hạn tốt hơn đồ thị ngắn hạn -- không phải là hệ quả của thanh khoản. Phép so sánh giữa có và không có đồ thị thì khác: các biến thể không dùng đồ thị chọn mã thanh khoản tốt hơn rõ rệt (phân vị 0,53 với Transformer, 0,57 với LSTM, so với 0,67 và 0,70 khi có đồ thị dài hạn). Một phần lợi ích về rủi ro của đồ thị so với không đồ thị (Mục~\ref{sec:ablation}) vì vậy có thể đến từ việc giá cổ phiếu kém thanh khoản phản ứng chậm, và cần được hiểu thận trọng hơn. Ảnh hưởng của chồng lấn cửa sổ ước lượng đến độ bền của đồ thị được xem xét ở Mục~\ref{sec:longterm-oos} và Mục~\ref{sec:persist-overlap}.
+
 \section{Phép loại bỏ thành phần}
 \label{sec:ablation}
 
@@ -237,6 +239,8 @@ Bảng~\ref{tab:behaviour} tóm tắt các đặc điểm của danh mục do m�
 \textit{Danh mục luôn hợp lệ.} Ở mọi ngày quyết định và mọi hạt giống, danh mục gồm đúng 20 mã đủ điều kiện, tổng tỷ trọng bằng 1 và không mã nào vượt trần 10\%. Về mặt kỹ thuật, cơ chế mặt nạ và phép chiếu hoạt động đúng với tập cổ phiếu thay đổi từ 147 đến 179 mã trong giai đoạn kiểm tra.
 
 \textit{Chính sách thực chất là một bộ chọn cổ phiếu.} Tham số tập trung $\alpha_i$ của các mã khác nhau rất ít: hệ số biến thiên chỉ 1,9--6\%. Theo công thức~\eqref{eq:dir-mean}, tỷ trọng kỳ vọng của mỗi mã khi đó xấp xỉ $1/N_t$; sau khi giữ 20 mã có tỷ trọng lớn nhất và chuẩn hóa, mỗi mã nhận từ 4,4\% đến 6,4\%, tức gần như chia đều. Trần 10\% không bao giờ có hiệu lực. Như vậy tác tử quyết định \emph{chọn mã nào} chứ chưa quyết định \emph{phân bổ bao nhiêu}. Nguyên nhân nằm ở cấu trúc của không gian hành động: sự khác biệt rất nhỏ giữa các $\alpha_i$ đã đủ để xác định 20 mã được chọn, nên không có áp lực nào buộc actor tạo ra khác biệt lớn hơn.
+
+Câu trả lời cho câu hỏi ``mô hình đang tối ưu tỷ trọng hay chủ yếu lựa chọn cổ phiếu'' vì vậy là: \emph{chủ yếu lựa chọn cổ phiếu}. Danh mục cuối cùng tương đương với chọn 20 mã rồi chia đều vốn; ``tối ưu hóa danh mục'' trong luận văn cần được hiểu theo nghĩa tối ưu \emph{tập tài sản nắm giữ} dưới quy tắc tỷ trọng gần đều, chứ chưa phải tối ưu tỷ trọng theo nghĩa Markowitz. Kết quả độ nhạy theo trần tỷ trọng (Mục~\ref{sec:robust2}) xác nhận điều này: nới hay siết trần tỷ trọng không làm thay đổi kết quả. Để tác tử thực sự phân bổ tỷ trọng, cần tách hai quyết định -- chọn mã và định tỷ trọng -- thành hai đầu ra riêng, hoặc thêm một tham số nhiệt độ học được cho phân phối Dirichlet để các khác biệt nhỏ giữa $\alpha_i$ được khuếch đại thành khác biệt tỷ trọng (Mục~\ref{sec:caitien}).
 
 \textit{Lựa chọn nhất quán giữa các lần huấn luyện và ổn định theo thời gian.} Hai hạt giống bất kỳ trùng nhau trung bình 36\% số mã nắm giữ tại cùng một thời điểm, trong khi hai danh mục ngẫu nhiên chỉ trùng nhau khoảng 12\%. Giữa hai tháng liên tiếp, 56--85\% số mã được giữ lại. Mỗi hạt giống nắm giữ một tập mã thay đổi theo thời gian; gộp cả 10 hạt giống, mô hình đã từng nắm giữ phần lớn các mã đủ điều kiện, tức không dồn vào một nhóm nhỏ cố định. Tính nhất quán này phù hợp với phân tích ở Mục~\ref{sec:graph-role}: lựa chọn của mô hình được định hình bởi cấu trúc đồ thị dài hạn, vốn giống nhau giữa các hạt giống và thay đổi chậm theo thời gian.
 
@@ -417,6 +421,21 @@ Phí 10 điểm cơ bản dùng trong huấn luyện thấp hơn chi phí thực
 \end{table}
 
 Trên 2024--2025, mô hình vẫn hơn phân bổ đều ở mọi mức phí (1,05 so với 0,88 ở 50 điểm; 1,13 so với 0,89 với phí theo thanh khoản). Trên chuỗi cuốn chiếu thì khác: ưu thế nhỏ của mô hình so với phân bổ đều (0,63 so với 0,55 ở 10 điểm) biến mất ở 30 điểm (0,54 so với 0,54) và với phí theo thanh khoản (0,54 so với 0,54), và đảo chiều ở 50 điểm (0,46 so với 0,54). Nguyên nhân là mức luân chuyển của mô hình (khoảng 0,7 mỗi tháng) cao hơn nhiều so với phân bổ đều (khoảng 0,05), và mô hình nghiêng về cổ phiếu kém thanh khoản, vốn chịu phí cao hơn. Kết quả này củng cố nhận định ở Mục~\ref{sec:liquid}: ở mức chi phí thực tế, mô hình hiện tại chưa có ưu thế đáng kể so với phân bổ đều trên giai đoạn dài. Việc đưa chi phí phụ thuộc thanh khoản vào chính quá trình huấn luyện được thử ở Mục~\ref{sec:rlimprove}.
+
+\subsection{Luân chuyển theo tỷ trọng thực tế}
+\label{sec:drift}
+
+Trong mọi thực nghiệm, mức luân chuyển tại kỳ $t$ được tính là $\lVert\tilde w_t-\tilde w_{t-1}\rVert_1$, với $\tilde w_{t-1}$ là tỷ trọng \emph{mục tiêu} của kỳ trước. Trên thực tế, đến cuối kỳ $t-1$ tỷ trọng đã trôi theo giá: $\hat w_{t-1,i}=\tilde w_{t-1,i}(1+R_{t-1,i})/(1+\tilde w_{t-1}\T R_{t-1})$, và lượng phải giao dịch thật là $\lVert\tilde w_t-\hat w_{t-1}\rVert_1$. Bảng~\ref{tab:drift} tính lại luân chuyển và lợi suất sau phí theo tỷ trọng đã trôi, từ tỷ trọng đã lưu; với cách tính cũ, phép tính lại cho đúng chuỗi lợi suất đã báo cáo.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Mức luân chuyển trung bình mỗi kỳ và tỷ số Sharpe (phí 10 điểm cơ bản) khi tính theo tỷ trọng mục tiêu kỳ trước và theo tỷ trọng đã trôi theo giá}
+\label{tab:drift}
+\begin{adjustbox}{max width=\textwidth}\input{tables/turnover}\end{adjustbox}
+\end{table}
+
+Tính theo tỷ trọng đã trôi, luân chuyển của mô hình tăng khoảng 0,04 mỗi kỳ (0,64 lên 0,68 trên 2024--2025; 0,69 lên 0,72 trong cuốn chiếu) và của phân bổ đều tăng từ 0,03--0,05 lên 0,09--0,11, vì danh mục phân bổ đều cũng phải bán bớt các mã tăng giá để về lại tỷ trọng đều. Tỷ số Sharpe thay đổi không quá 0,01 ở mọi trường hợp, nên các so sánh trong luận văn không bị ảnh hưởng. Về phép điều chỉnh giá, Mục~\ref{sec:adjust} đã trình bày cách kiểm chứng: đối chiếu chéo với hệ số P/B (trung vị thay đổi P/B bằng không tại các ngày bị loại, tương quan 0,89 giữa lợi suất và thay đổi P/B ở các ngày thông thường) và tái lập kết quả của sổ tay gốc khi tắt phép điều chỉnh (Phụ lục~\ref{app:code}).
 
 \subsection{Độ nhạy theo số mã nắm giữ và trần tỷ trọng}
 
