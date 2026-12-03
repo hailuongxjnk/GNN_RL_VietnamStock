@@ -433,6 +433,38 @@ Hai nhóm thí nghiệm, trình bày chi tiết ở Phụ lục~\ref{app:extra},
 
 Ba phương pháp học cho cùng một bức tranh: gradient ước lượng bằng lấy mẫu (PPO, A2C) quá nhiễu để thay đổi nhiều tham số, còn gradient chính xác thì thay đổi tham số theo hướng quá khớp. Điều này \emph{gợi ý} rằng hạn chế chính của thành phần học có thể nằm ở lượng dữ liệu -- khoảng 80 quyết định hằng tháng cho một mạng 122,6 nghìn tham số -- hơn là ở thuật toán, dù luận văn chưa loại trừ được khả năng một kiến trúc hay cách điều chuẩn khác học hiệu quả hơn. Mục~\ref{sec:curve} kiểm tra trực tiếp giả thuyết này.
 
+\section{Đường cong học, số tham số và đối chứng xáo trộn}
+\label{sec:curve}
+
+Mục này kiểm tra trực tiếp ba câu hỏi còn mở về thành phần học: số vòng lặp 12 có phù hợp không, cách chọn mô hình theo tập kiểm định có giúp ích không, và mô hình có thực sự học được tín hiệu từ dữ liệu hay không. Mô hình đề xuất được huấn luyện lại với 10 hạt giống trong 48 vòng lặp (gấp bốn lần), ghi tỷ số Sharpe của chính sách tất định trên cả ba tập sau mỗi vòng. Việc chọn theo kiểm định trong 12 vòng đầu cho lại đúng tỷ số Sharpe kiểm tra của mô hình đề xuất ở cả 10 hạt giống, xác nhận khả năng tái lập.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{learning_curve.pdf}
+\caption{Đường cong học trong 48 vòng lặp PPO (trung bình 10 hạt giống, dải mờ: $\pm$ một sai số chuẩn). Trái: tỷ số Sharpe của chính sách tất định trên ba tập. Phải: phần thưởng trung bình mỗi bước trong lúc huấn luyện. Đường đứt: vòng 12, cấu hình của luận văn.}
+\label{fig:curve}
+\end{figure}
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Tỷ số Sharpe của mô hình được chọn theo các quy tắc khác nhau từ cùng 10 lần huấn luyện 48 vòng (trung bình $\pm$ độ lệch chuẩn).}
+\label{tab:v5select}
+\begin{adjustbox}{max width=\textwidth}\input{tables/v5_select}\end{adjustbox}
+\end{table}
+
+Hình~\ref{fig:curve} và Bảng~\ref{tab:v5select} cho ba nhận xét. Thứ nhất, \emph{tỷ số Sharpe huấn luyện gần như không tăng}: từ 0,29 sau vòng đầu lên 0,34 ở vòng 12 và 0,39 ở vòng 48; phần thưởng trung bình cũng không có xu hướng rõ. Thứ hai, huấn luyện lâu hơn \emph{làm giảm} kết quả kiểm tra: từ khoảng 1,2 trong 12--24 vòng đầu xuống 0,85 ở vòng 48, đồng thời độ phân tán giữa các hạt giống tăng gấp đôi. Như vậy 12 vòng không phải là con số quá ít; kéo dài huấn luyện không giúp ích. Thứ ba, \emph{tập kiểm định không giúp chọn mô hình}: tương quan giữa Sharpe kiểm định và Sharpe kiểm tra qua các vòng gần bằng 0 (0,02), và lấy thẳng vòng 12 cho kết quả như chọn theo kiểm định (1,25 so với 1,25). Khoảng cách giữa quy tắc khả thi tốt nhất (1,25) và cận trên không khả thi (1,65) cho thấy biến động giữa các vòng lặp chủ yếu là nhiễu mà tập kiểm định một năm không phân biệt được.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Mô hình ít tham số và đối chứng xáo trộn (10 hạt giống, 12 vòng lặp, chọn theo kiểm định). Đối chứng xáo trộn: trong mỗi kỳ huấn luyện và kiểm định, lợi suất kỳ tới được hoán vị ngẫu nhiên giữa các mã, nên không còn tín hiệu nào để học. Cột cuốn chiếu chỉ dùng hạt giống 1--4 cho cả hai dòng.}
+\label{tab:v5ctrl}
+\begin{adjustbox}{max width=\textwidth}\input{tables/v5_ctrl}\end{adjustbox}
+\end{table}
+
+Bảng~\ref{tab:v5ctrl} trả lời câu hỏi về số tham số và về việc mô hình có học hay không. Giảm số tham số được học xuống 8,4 nghìn (chỉ học tác tử) hoặc 4 nghìn (mô hình thu nhỏ) cho tỷ số Sharpe 1,17 và 1,11, thấp hơn nhưng không khác có ý nghĩa so với 1,25 ($p = 0{,}48$ và $0{,}32$, kiểm định $t$ Welch). Quan trọng hơn, mô hình \emph{huấn luyện trên lợi suất bị xáo trộn} -- tức không thể học được quan hệ giữa đặc trưng và lợi suất -- vẫn đạt 1,10 $\pm$ 0,41 trên 2024--2025 ($p = 0{,}31$ so với mô hình đề xuất) và 0,60 trong cuốn chiếu (so với 0,69 của mô hình đề xuất trên cùng 4 hạt giống). Mô hình học trên dữ liệu thật cho kết quả cao hơn và ổn định hơn (độ lệch chuẩn 0,19 so với 0,41), nhưng phần chênh lệch này nhỏ và chưa có ý nghĩa thống kê.
+
+Kết hợp với Mục~\ref{sec:learnfix}, bằng chứng nhất quán: phần lớn hiệu quả của mô hình đến từ \emph{cấu trúc} -- đồ thị tương quan dài hạn, cơ chế chú ý đồ thị và ràng buộc 20 mã -- chứ không phải từ những gì PPO học được từ lợi suất. Thành phần học hiện chỉ đóng góp chủ yếu ở việc giảm độ phân tán giữa các lần huấn luyện. Giả thuyết ``thiếu dữ liệu'' phù hợp với các kết quả này (huấn luyện lâu hơn làm kết quả kiểm tra kém đi mà không làm tăng rõ kết quả huấn luyện, và tập kiểm định không có giá trị chọn lọc), nhưng giảm số tham số không đủ để khắc phục.
+
 \section{Tổng kết chương}
 
 Các kết quả chính của chương có thể tóm tắt như sau.
@@ -440,7 +472,7 @@ Các kết quả chính của chương có thể tóm tắt như sau.
   \item \textit{Vận hành.} Mô hình huấn luyện đầu--cuối được trên tập cổ phiếu thay đổi theo thời gian và luôn tạo danh mục hợp lệ.
   \item \textit{Hiệu quả.} Trên 2024--2025, tỷ số Sharpe $1{,}25\pm0{,}19$ (10 hạt giống): cao hơn phân bổ đều (0,90) và trung vị danh mục ngẫu nhiên ở mọi hạt giống, nhưng thấp hơn VN-Index (1,45) và trung bình--phương sai (1,56). Trên kiểm định cuốn chiếu 2020--2025: $0{,}63\pm0{,}19$ (8 hạt giống), cao hơn một chút so với phân bổ đều (0,55) và VN-Index (0,54). Các chênh lệch này chưa có ý nghĩa thống kê.
   \item \textit{Đồ thị dài hạn} là thành phần có ảnh hưởng lớn và nhất quán nhất: hơn đồ thị ngắn hạn trên cả hai giai đoạn và trên tập thanh khoản, với luân chuyển thấp hơn -- kết luận duy nhất có ý nghĩa theo bootstrap ($p = 0{,}002$ và $0{,}011$) -- và không giải thích được bằng thanh khoản. Bỏ đồ thị làm Sharpe giảm khoảng 0,3--0,4 và tăng độ biến động. Transformer và LSTM không phân biệt được.
-  \item \textit{Thành phần học.} PPO hơn học có giám sát (1,25 so với 0,95) và hơn quy tắc bậc thấp trên tập đầy đủ (không có ý nghĩa thống kê), nhưng kém quy tắc rõ rệt trên tập thanh khoản (0,80 so với 1,38); trên 2024--2025 không khác mạng chưa huấn luyện, chỉ có dấu hiệu đóng góp trong cuốn chiếu. Sửa phần thưởng hay đổi thuật toán không cải thiện; giả thuyết hợp lý nhất là thiếu dữ liệu cho bước học.
+  \item \textit{Thành phần học.} PPO hơn học có giám sát (1,25 so với 0,95) và hơn quy tắc bậc thấp trên tập đầy đủ (không có ý nghĩa thống kê), nhưng kém quy tắc rõ rệt trên tập thanh khoản (0,80 so với 1,38); trên 2024--2025 không khác mạng chưa huấn luyện, chỉ có dấu hiệu đóng góp trong cuốn chiếu. Sửa phần thưởng, đổi thuật toán, huấn luyện lâu hơn hay giảm số tham số đều không cải thiện; mô hình huấn luyện trên lợi suất bị xáo trộn vẫn đạt 1,10, nên phần lớn hiệu quả đến từ cấu trúc đồ thị hơn là từ bước học (Mục~\ref{sec:curve}).
   \item \textit{Điều kiện áp dụng.} Ưu thế thu hẹp khi chỉ dùng cổ phiếu thanh khoản tốt và biến mất trong cuốn chiếu khi phí từ 30 điểm cơ bản. Khoảng cách với VN-Index trên 2024--2025 phần lớn do họ Vingroup, theo một phân tích hậu nghiệm.
 \end{itemize}
 Chương tiếp theo thảo luận ý nghĩa của các kết quả này.
