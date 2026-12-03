@@ -96,7 +96,7 @@ Tính đúng đắn của quy trình dựng dữ liệu đã được kiểm ch�
 
 \textit{Cấu hình thực nghiệm chính.} Mọi siêu tham số của mô hình đề xuất được liệt kê ở Bảng~\ref{tab:hyper}; các hằng số dùng chung (số mã nắm giữ $K=20$, trần tỷ trọng 10\%, phí 10 điểm cơ bản, ngày chia tập, cửa sổ và ngưỡng đồ thị) được khai báo một lần trong \texttt{experiments/common.py} và \texttt{run\_experiments.py}. Hạt giống ngẫu nhiên được đặt cho cả PyTorch và NumPy trước khi khởi tạo mạng và trước khi huấn luyện; với cùng hạt giống, kết quả được tái lập chính xác (Mục~\ref{sec:curve} kiểm tra lại điều này bằng một lần chạy độc lập). Mỗi kết quả được lưu kèm cấu hình, hạt giống, lịch sử huấn luyện và chuỗi tỷ trọng theo từng kỳ trong \texttt{experiments/results/}.
 
-\textit{Mã nguồn.} Toàn bộ mã nguồn (mô hình gốc, các kịch bản thực nghiệm và mã \LaTeX{} của luận văn) được lưu trong kho Git \texttt{github.com/hailuongxjnk/GNN\_RL\_VietnamStock}; mã có thể được cung cấp cho hội đồng khi có yêu cầu.
+\textit{Mã nguồn.} Toàn bộ mã nguồn (mô hình gốc, các kịch bản thực nghiệm và mã \LaTeX{} của luận văn) được lưu trong một kho Git riêng tư (private) trên GitHub và sẽ được cung cấp cho hội đồng khi có yêu cầu.
 
 \textit{Dữ liệu.} Giá, khối lượng, P/E, P/B, vốn hóa và báo cáo tài chính được lấy từ Bloomberg theo giấy phép sử dụng cho mục đích nghiên cứu, nên không thể phân phối lại dữ liệu gốc. Người muốn tái lập cần có quyền truy cập Bloomberg (hoặc một nguồn tương đương) và trích xuất các trường liệt kê ở Bảng~\ref{tab:sources} cho danh sách mã và giai đoạn đã nêu; các bước tiếp theo -- điều chỉnh giá, tính đặc trưng, dựng đồ thị và huấn luyện -- hoàn toàn được tái lập bằng các kịch bản ở trên. Các chuỗi vĩ mô (CPI, lợi suất trái phiếu, lãi suất liên ngân hàng, VN-Index, tỷ giá) là dữ liệu công khai.
 
@@ -129,7 +129,7 @@ Giai đoạn đánh giá & 2024--2025 & 2024--2025; thêm kiểm định cuốn 
 
 \section*{Đóng góp riêng của học viên}
 
-\textit{Trong bài báo} \cite{tran2026dynamic}: \todo{học viên bổ sung vai trò cụ thể, ví dụ: thu thập và xử lý dữ liệu, cài đặt mô hình, chạy thực nghiệm, viết bản thảo; vai trò của các đồng tác giả}.
+\textit{Trong bài báo} \cite{tran2026dynamic}: \ldots\ldots\ldots\ldots\ldots\ldots\ldots\ldots\ldots\ldots.
 
 \textit{Trong luận văn}, ngoài phần kế thừa từ bài báo (kiến trúc Transformer + GAT + PPO và mã nguồn mô hình gốc), toàn bộ các nội dung sau do học viên thực hiện: (i) phép điều chỉnh giá theo sự kiện doanh nghiệp và việc dựng lại bộ dữ liệu; (ii) phân tích sự tồn tại và độ bền của quan hệ tương quan dài hạn (Mục~\ref{sec:graph}) và việc chuyển đồ thị chính từ 60 sang 250 phiên; (iii) cách khởi tạo phần thưởng DSR có làm nóng; (iv) toàn bộ hệ thống đánh giá mở rộng -- 10 hạt giống cho mọi biến thể, danh mục ngẫu nhiên, mạng chưa huấn luyện, quy tắc không học, kiểm định cuốn chiếu 2020--2025, tập thanh khoản tốt, bootstrap khối dừng, độ nhạy theo chi phí và ràng buộc, đường cong học và đối chứng xáo trộn; (v) các thí nghiệm thay thế PPO (học có giám sát, A2C, tối ưu Sharpe trực tiếp) và sửa đổi phần thưởng; và (vi) mọi phân tích, diễn giải và kết luận trình bày trong luận văn. Các kết quả của luận văn đều được tính lại trên dữ liệu đã điều chỉnh và không dùng lại con số nào của bài báo.
 
