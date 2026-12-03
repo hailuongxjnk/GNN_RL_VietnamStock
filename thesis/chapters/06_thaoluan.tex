@@ -63,6 +63,19 @@ Thí nghiệm ở Mục~\ref{sec:vingroup} chỉ ra nguồn gốc cụ thể c�
 
 
 
+\subsection{Những kết luận còn đứng vững}
+\label{sec:robust-conclusions}
+
+Vì phần lớn các so sánh với chiến lược đối chứng không có ý nghĩa thống kê, cần phân biệt rõ những kết luận nào vẫn đứng vững và những kết luận nào không được rút ra.
+
+\textit{Các kết luận không phụ thuộc vào ý nghĩa thống kê của phép so sánh hiệu quả.} (i) \emph{Tính khả thi kỹ thuật:} mô hình lai huấn luyện được đầu--cuối trên dữ liệu Việt Nam với tập cổ phiếu thay đổi, luôn tạo danh mục hợp lệ, không dùng thông tin tương lai, và chạy trong khoảng 15 phút mỗi lần trên CPU. Đây là kết quả kiểm chứng được trực tiếp, không phải ước lượng thống kê. (ii) \emph{Bằng chứng dữ liệu về quan hệ tương quan dài hạn:} các nhóm cổ phiếu tìm được từ giá trùng với nhóm ngành, 76\% cặp tương quan mạnh tiếp tục tương quan mạnh hai năm sau, và đồ thị 250 phiên vẫn giữ 68\% số cạnh sau 12 tháng (gấp đôi mức ngẫu nhiên) ngay cả khi hai cửa sổ không có phiên chung (Mục~\ref{sec:persist-overlap}).
+
+\textit{Kết luận có ý nghĩa thống kê.} Đồ thị dài hạn tốt hơn đồ thị ngắn hạn trên cả hai giai đoạn theo bootstrap khối dừng ($p=0{,}002$ và $0{,}01$), ở cả mô hình đã huấn luyện, mạng chưa huấn luyện lẫn quy tắc không học, trên tập cổ phiếu thanh khoản tốt, và không phải do thanh khoản (Mục~\ref{sec:graph-role}).
+
+\textit{Các kết luận âm tính, cũng là kết luận.} Một chênh lệch không có ý nghĩa thống kê không chứng minh hai phương pháp bằng nhau; nó cho biết dữ liệu không phát hiện được chênh lệch lớn hơn độ rộng của khoảng tin cậy. Trong giới hạn đó, luận văn kết luận: chưa có bằng chứng học tăng cường vượt một quy tắc đơn giản trên cùng đồ thị; loại bộ mã hóa thời gian (Transformer hay LSTM) không tạo khác biệt phát hiện được; sửa phần thưởng hay đổi thuật toán học không cải thiện kết quả; và chính sách hiện chỉ chọn cổ phiếu chứ chưa phân bổ tỷ trọng. Những kết luận này có giá trị định hướng: chúng chỉ ra rằng điểm nghẽn là lượng dữ liệu và thiết kế bài toán học, không phải kiến trúc.
+
+\textit{Các kết luận không được rút ra.} Luận văn không kết luận mô hình tốt hơn hay kém hơn VN-Index, danh mục trung bình--phương sai hay phân bổ đều; mọi chênh lệch này nằm trong sai số, và thứ hạng đổi chiều giữa hai giai đoạn đánh giá.
+
 \section{Ý nghĩa thực tiễn}
 
 Nghiên cứu có một số giá trị thực tiễn.
@@ -94,7 +107,7 @@ Nghiên cứu có các hạn chế sau, xếp theo mức độ ảnh hưởng đ
 
 \textit{(7) Mô hình chi phí đơn giản.} Phí 10 điểm cơ bản thấp hơn chi phí thực tế của nhà đầu tư tại Việt Nam khi tính cả phí môi giới, thuế bán và chênh lệch giá mua--bán. Mô hình không xét tác động giá, khối lượng khớp tối đa, biên độ dao động và chu kỳ thanh toán. Hạn chế này càng đáng kể vì chính sách có xu hướng chọn các mã kém thanh khoản (Mục~\ref{sec:graph-role}), nơi một danh mục quy mô vừa cũng khó giao dịch được 5\% tỷ trọng trong một phiên.
 
-\textit{(8) Một số giả định đơn giản hóa trong bài toán học.} Trạng thái nội tại của phần thưởng DSR và tỷ trọng kỳ trước không nằm trong trạng thái quan sát của tác tử, nên quá trình quyết định không hoàn toàn Markov; giá trị thiếu được thay bằng không trước khi chuẩn hóa theo lát cắt ngang; lãi suất phi rủi ro được lấy bằng không khi tính tỷ số Sharpe.
+\textit{(8) Một số giả định đơn giản hóa trong bài toán học.} Trạng thái nội tại của phần thưởng DSR và tỷ trọng kỳ trước không nằm trong trạng thái quan sát của tác tử, nên quá trình quyết định không hoàn toàn Markov và tác tử không thể chủ động giảm luân chuyển khi phí cao (Mục~\ref{sec:agent}); giá trị thiếu được thay bằng không trước khi chuẩn hóa theo lát cắt ngang; lãi suất phi rủi ro được lấy bằng không khi tính tỷ số Sharpe.
 
 \textit{(9) Phạm vi dữ liệu.} Chưa có dữ liệu tin tức; ngành nghề của doanh nghiệp chưa được dùng để xây dựng hay kiểm chứng đồ thị; biến lạm phát theo tháng chỉ được cập nhật khi ngày cuối tháng là ngày giao dịch.
 

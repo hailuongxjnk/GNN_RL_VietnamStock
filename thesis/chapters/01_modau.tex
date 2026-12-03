@@ -16,6 +16,19 @@ Việc kết hợp GNN với RL cho quản lý danh mục đã được nghiên 
 
 Xuất phát từ các lý do trên, luận văn lựa chọn đề tài \textbf{``\tendetaithuong''}. Luận văn xây dựng một khung mô hình lai kết hợp bộ mã hóa chuỗi thời gian, mạng chú ý đồ thị trên đồ thị tương quan dài hạn và tác tử học tăng cường PPO; và đánh giá tính khả thi của khung mô hình này trên dữ liệu 222 mã cổ phiếu Việt Nam giai đoạn 2016--2025.
 
+\section*{Mô tả bài toán}
+
+Có thể hình dung bài toán của luận văn qua một ví dụ. Một nhà đầu tư có 1 tỷ đồng và một tập gồm 222 mã cổ phiếu. Vào ngày giao dịch đầu tiên của mỗi tháng, nhà đầu tư cần quyết định:
+\begin{itemize}
+  \item nên mua những cổ phiếu nào;
+  \item mỗi cổ phiếu nên được phân bổ bao nhiêu vốn;
+  \item so với danh mục đang nắm giữ, tháng tới nên giữ, bán hay mua thêm cổ phiếu nào;
+  \item làm thế nào để lợi nhuận cao nhất trong khi vẫn kiểm soát được rủi ro và chi phí giao dịch.
+\end{itemize}
+Với các ràng buộc của luận văn -- tối đa 20 mã và mỗi mã không quá 10\% giá trị danh mục -- một câu trả lời hợp lệ có thể là 20 mã, mỗi mã khoảng 50 triệu đồng (5\%), hoặc 10 mã, mỗi mã 100 triệu đồng (10\%). Sang tháng tiếp theo, giá đã thay đổi và thông tin mới đã xuất hiện, nên mô hình phải đưa ra một danh mục mới; phần chênh lệch giữa danh mục mới và danh mục đang nắm giữ quyết định khối lượng phải mua bán, và do đó quyết định chi phí giao dịch. Quá trình lặp lại hằng tháng này được gọi là \emph{tái cân bằng danh mục} (portfolio rebalancing). Về mặt hình thức, tại mỗi ngày quyết định $t$ mô hình nhận thông tin quá khứ -- chuỗi 60 phiên của 19 đặc trưng cho từng mã và đồ thị tương quan giữa các mã -- và trả về một véc-tơ tỷ trọng $w_t$ không âm, có tổng bằng 1; lợi suất của danh mục trong tháng tiếp theo, trừ đi phí giao dịch, là kết quả của quyết định đó.
+
+Vì lợi nhuận cao thường đi kèm rủi ro cao, hai danh mục có cùng lợi suất chưa chắc tốt như nhau. Luận văn vì vậy dùng tỷ số Sharpe -- lợi suất trung bình trên mỗi đơn vị độ biến động -- làm tiêu chí đánh giá chính, kèm theo mức sụt giảm tối đa và tỷ số Calmar để phản ánh rủi ro thua lỗ.
+
 \section*{Mục tiêu nghiên cứu}
 
 Mục tiêu tổng quát của luận văn là nghiên cứu \emph{tính khả thi} của một mô hình học sâu lai (GNN + RL) khai thác quan hệ tương quan dài hạn giữa các cổ phiếu để phân bổ danh mục đầu tư tại thị trường chứng khoán Việt Nam. Luận văn không đặt mục tiêu tạo ra một hệ thống giao dịch vượt trội thị trường; mục tiêu là chứng minh rằng phương pháp có thể được xây dựng và vận hành đúng đắn trên dữ liệu thực, đánh giá khách quan hành vi của nó, và xác định các điều kiện cần cho việc phát triển tiếp theo.
@@ -70,6 +83,8 @@ Các đóng góp chính của luận văn gồm:
   \item \textit{Một quy trình đánh giá tính khả thi có kiểm soát.} Ngoài danh mục phân bổ đều và VN-Index, luận văn so sánh với danh mục Markowitz dùng hiệp phương sai co rút Ledoit--Wolf, chiến lược động lượng, phân phối của 1.000 danh mục ngẫu nhiên, mạng chưa huấn luyện, các phép loại bỏ thành phần, kiểm định cuốn chiếu sáu năm và kiểm tra trên tập cổ phiếu thanh khoản tốt, và báo cáo trên nhiều hạt giống ngẫu nhiên.
   \item \textit{Các kết luận trung thực về khả năng và giới hạn của phương pháp,} cùng một danh sách cụ thể các điều kiện cần cải thiện để phương pháp có thể được triển khai trong thực tế.
 \end{itemize}
+
+So với các công trình kết hợp GNN và RL đã có \cite{soleymani2021,sun2024graphsage,sun2024cikm,ma2024,li2025alphagat}, đóng góp riêng của luận văn nằm ở ba điểm. Thứ nhất, các công trình trước dùng một loại đồ thị như một lựa chọn thiết kế cho trước; luận văn coi \emph{thang thời gian} của quan hệ tương quan là đối tượng nghiên cứu: so sánh đồ thị dài hạn và ngắn hạn trong cùng một kiến trúc, cùng hạt giống, kèm kiểm định thống kê và giải thích cơ chế (mô hình ưu tiên các cổ phiếu ít liên kết). Thứ hai, luận văn tách đóng góp của \emph{quá trình học} khỏi đóng góp của \emph{kiến trúc và đồ thị} bằng các đối chứng ít gặp trong tài liệu -- mạng chưa huấn luyện, quy tắc không học trên cùng đồ thị, học có giám sát, thay thuật toán học, huấn luyện trên lợi suất bị xáo trộn -- và báo cáo cả những kết quả không thuận lợi cho mô hình. Thứ ba, đây là một trong số ít nghiên cứu áp dụng kiến trúc lai này cho cổ phiếu Việt Nam, với quy trình dữ liệu xử lý các đặc thù của thị trường (sự kiện doanh nghiệp, tập cổ phiếu thay đổi, thanh khoản phân hóa).
 
 Một phần nội dung của luận văn đã được công bố trong bài báo \cite{tran2026dynamic}. So với bài báo, luận văn chuyển trọng tâm sang đồ thị tương quan dài hạn, sửa dữ liệu giá theo sự kiện doanh nghiệp, hiệu chỉnh phần thưởng và cách chọn mô hình, mở rộng số hạt giống, các chiến lược đối chứng và các phép kiểm tra độ vững; vì vậy các con số trong luận văn không trùng với bài báo (xem Phụ lục~\ref{app:paper}).
 
