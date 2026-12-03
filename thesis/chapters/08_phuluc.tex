@@ -170,3 +170,89 @@ Bảng~\ref{tab:allruns} liệt kê kết quả của mọi lần huấn luyện
 \label{tab:allruns}
 \begin{adjustbox}{max width=\textwidth}\input{tables/allruns}\end{adjustbox}
 \end{table}
+
+\chapter{CÁC THÍ NGHIỆM BỔ SUNG}
+\label{app:extra}
+
+Phụ lục này trình bày chi tiết các thí nghiệm được tóm tắt ở Mục~\ref{sec:robust2} và Mục~\ref{sec:learnfix}.
+
+\section{Luân chuyển theo tỷ trọng thực tế}
+\label{sec:drift}
+
+Trong mọi thực nghiệm, mức luân chuyển tại kỳ $t$ được tính là $\lVert\tilde w_t-\tilde w_{t-1}\rVert_1$, với $\tilde w_{t-1}$ là tỷ trọng \emph{mục tiêu} của kỳ trước. Trên thực tế, đến cuối kỳ $t-1$ tỷ trọng đã trôi theo giá: $\hat w_{t-1,i}=\tilde w_{t-1,i}(1+R_{t-1,i})/(1+\tilde w_{t-1}\T R_{t-1})$, và lượng phải giao dịch thật là $\lVert\tilde w_t-\hat w_{t-1}\rVert_1$. Bảng~\ref{tab:drift} tính lại luân chuyển và lợi suất sau phí theo tỷ trọng đã trôi, từ tỷ trọng đã lưu; với cách tính cũ, phép tính lại cho đúng chuỗi lợi suất đã báo cáo.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Mức luân chuyển trung bình mỗi kỳ và tỷ số Sharpe (phí 10 điểm cơ bản) khi tính theo tỷ trọng mục tiêu kỳ trước và theo tỷ trọng đã trôi theo giá}
+\label{tab:drift}
+\begin{adjustbox}{max width=\textwidth}\input{tables/turnover}\end{adjustbox}
+\end{table}
+
+Tính theo tỷ trọng đã trôi, luân chuyển của mô hình tăng khoảng 0,04 mỗi kỳ (0,64 lên 0,68 trên 2024--2025; 0,69 lên 0,72 trong cuốn chiếu) và của phân bổ đều tăng từ 0,03--0,05 lên 0,09--0,11, vì danh mục phân bổ đều cũng phải bán bớt các mã tăng giá để về lại tỷ trọng đều. Tỷ số Sharpe thay đổi không quá 0,01 ở mọi trường hợp, nên các so sánh trong luận văn không bị ảnh hưởng. Về phép điều chỉnh giá, Mục~\ref{sec:adjust} đã trình bày cách kiểm chứng: đối chiếu chéo với hệ số P/B (trung vị thay đổi P/B bằng không tại các ngày bị loại, tương quan 0,89 giữa lợi suất và thay đổi P/B ở các ngày thông thường) và tái lập kết quả của sổ tay gốc khi tắt phép điều chỉnh (Phụ lục~\ref{app:code}).
+
+\section{Độ nhạy theo số mã nắm giữ và trần tỷ trọng}
+\label{sec:sensweights}
+
+Mô hình được huấn luyện với hai ràng buộc: giữ tối đa 20 mã và mỗi mã tối đa 10\%. Để kiểm tra kết quả có phụ thuộc vào hai lựa chọn này không, danh mục của các mô hình đã huấn luyện được tính lại với số mã 10, 20, 30, 40 và trần 5\%, 10\%, 20\% hoặc không trần. Vì hành động tất định của tác tử là kỳ vọng của phân phối Dirichlet, chỉ cần áp dụng lại bước chiếu lên tham số Dirichlet đã lưu, không cần huấn luyện lại; với cấu hình gốc, phép tính lại cho đúng chuỗi lợi suất đã báo cáo (sai khác dưới $10^{-8}$). Kết quả vì vậy cho biết mức độ phụ thuộc vào ràng buộc của \emph{chính mô hình đã huấn luyện}, chứ không cho biết một mô hình được huấn luyện với ràng buộc khác sẽ đạt bao nhiêu.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Tỷ số Sharpe trung bình theo số mã nắm giữ (hàng) và trần tỷ trọng mỗi mã (cột), tính lại từ mô hình đã huấn luyện; in đậm: cấu hình dùng trong luận văn; ``--'': không khả thi (số mã $\times$ trần $< 100\%$)}
+\label{tab:sensweights}
+\begin{adjustbox}{max width=\textwidth}\input{tables/sens_weights}\end{adjustbox}
+\end{table}
+
+Bảng~\ref{tab:sensweights} cho thấy trần tỷ trọng không có ảnh hưởng: ở mọi số mã, kết quả gần như không đổi giữa trần 5\%, 10\%, 20\% và không trần. Lý do là tỷ trọng mà tác tử gán cho các mã được chọn gần như đều nhau: tỷ trọng lớn nhất trung bình chỉ khoảng 5,5\% trên 2024--2025 và không mã nào chạm trần 10\% ở bất kỳ kỳ nào. Điều này xác nhận trực tiếp nhận định ở Mục~\ref{sec:policy-behaviour}: chính sách hiện mới chọn mã, chưa phân bổ tỷ trọng. Số mã nắm giữ thì có ảnh hưởng: 20 mã cho kết quả tốt nhất trên 2024--2025 (1,25 so với 0,99 với 10 mã và 0,98 với 40 mã) và trên tập thanh khoản; trong kiểm định cuốn chiếu, khác biệt nhỏ (0,60--0,68). Khi tăng số mã, danh mục tiến dần về phân bổ đều nên kết quả giảm dần về mức của phân bổ đều; khi giảm xuống 10 mã, kết quả phân tán hơn nhiều giữa các hạt giống (độ lệch chuẩn 0,30 so với 0,18 trên 2024--2025). Lựa chọn 20 mã được đặt trước khi xem kết quả, và chênh lệch giữa các mức số mã trên 2024--2025 nhỏ hơn sai số chuẩn của tỷ số Sharpe, nên kết quả này cần được hiểu là độ nhạy vừa phải chứ không phải bằng chứng cho một số mã tối ưu.
+
+\section{Thử nghiệm hai cải tiến cho thành phần học tăng cường}
+\label{sec:rlimprove}
+
+Các mục trước chỉ ra hai điểm yếu của thành phần PPO: nó được huấn luyện với phí 10 điểm cơ bản trong khi nghiêng về cổ phiếu kém thanh khoản (Mục~\ref{sec:liquid} và~\ref{sec:robust2}), và phần thưởng DSR trên lợi suất tuyệt đối chủ yếu phản ánh biến động chung của thị trường thay vì chất lượng lựa chọn (Mục~\ref{sec:training-analysis}), khiến PPO khó vượt một quy tắc đơn giản (Mục~\ref{sec:norl}). Mục này thử hai sửa đổi tương ứng, mỗi sửa đổi được huấn luyện lại từ đầu; mọi thành phần khác giữ như mô hình đề xuất (Transformer, GAT, đồ thị A250, 20 mã, trần 10\%, chọn mô hình theo tỷ số Sharpe trên tập kiểm định):
+\begin{itemize}
+  \item \textbf{(A) Học với phí theo thanh khoản.} Phí phụ thuộc thanh khoản như ở Mục~\ref{sec:robust2} (10/25/50 điểm cơ bản theo nhóm Amihud) được dùng ngay trong phần thưởng và khi chọn mô hình trên tập kiểm định; 12 vòng như gốc.
+  \item \textbf{(B) Thưởng trên lợi suất vượt quy tắc.} DSR được tính trên chênh lệch giữa lợi suất ròng của tác tử và lợi suất ròng của quy tắc bậc thấp (Mục~\ref{sec:norl}) cùng kỳ, để tác tử chỉ được thưởng khi làm tốt hơn mốc đơn giản. Vì tín hiệu này yếu hơn, số vòng tăng lên 20; một cấu hình đối chứng dùng phần thưởng gốc với 20 vòng để tách tác động của số vòng.
+\end{itemize}
+Vòng huấn luyện mới là bản sao của vòng huấn luyện gốc với hai tùy chọn trên; với tùy chọn mặc định, nó tái lập đúng mô hình gốc (tỷ số Sharpe 1,73 với hạt giống 1, trùng kết quả đã báo cáo). Mỗi cấu hình được chạy với 8--10 hạt giống trên giai đoạn kiểm tra chính, 5 hạt giống trên tập thanh khoản và 4 hạt giống trong kiểm định cuốn chiếu, và được chấm ở cả phí 10 điểm cơ bản lẫn phí theo thanh khoản. Kết quả của PPO gốc với phí theo thanh khoản được tính lại từ trọng số đã lưu như ở Bảng~\ref{tab:costs}.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Tỷ số Sharpe (trung bình $\pm$ độ lệch chuẩn qua các hạt giống) của hai cải tiến so với PPO gốc, ở phí 10 điểm cơ bản và phí theo thanh khoản (TK)}
+\label{tab:v3}
+\begin{adjustbox}{max width=\textwidth}\input{tables/v3}\end{adjustbox}
+\end{table}
+
+Bảng~\ref{tab:v3} cho thấy không cải tiến nào vượt PPO gốc một cách nhất quán.
+
+\textbf{Học với phí theo thanh khoản (A)} không giúp mô hình đạt kết quả tốt hơn dưới chính mức phí đó trên giai đoạn kiểm tra chính (1,04 so với 1,13; 4/10 hạt giống tốt hơn). Trong kiểm định cuốn chiếu, trung bình cao hơn (0,58 so với 0,54), nhưng so trên cùng bốn hạt giống thì gần như không khác (0,58 so với 0,60; 2/4 hạt giống tốt hơn). Trên tập thanh khoản, kết quả cao hơn (0,81 so với 0,70 trên cùng năm hạt giống là 0,69) nhưng phân tán rất lớn ($\pm$0,38). Điểm đáng chú ý nhất là mức luân chuyển không giảm (0,71 so với 0,64 mỗi tháng trên 2024--2025): dù phí cao hơn được đưa vào phần thưởng, tác tử không học được cách giao dịch ít hơn hay tránh cổ phiếu kém thanh khoản. Điều này phù hợp với phân tích ở Mục~\ref{sec:training-analysis}: chênh lệch phí vài chục điểm cơ bản nhỏ so với nhiễu của phần thưởng DSR hằng tháng, nên gradient chính sách không phân biệt được.
+
+\textbf{Thưởng trên lợi suất vượt quy tắc (B)} cho kết quả kém hơn PPO gốc trên giai đoạn kiểm tra chính (0,91 so với 1,13; 2/8 hạt giống tốt hơn) và trong kiểm định cuốn chiếu (0,46 so với 0,60 trên cùng bốn hạt giống; 1/4 tốt hơn), và kém cả cấu hình đối chứng 20 vòng (0,99), nên kết quả kém không đến từ số vòng mà từ chính phần thưởng. Trên tập thanh khoản, B cao hơn PPO gốc (0,89 so với 0,69 trên cùng năm hạt giống; 4/5 tốt hơn) nhưng vẫn thấp hơn nhiều so với chính quy tắc mà nó được thưởng để vượt (1,28). Một cách giải thích là lợi suất vượt quy tắc có phương sai lớn và trung bình gần không, nên tín hiệu học còn yếu hơn phần thưởng gốc. Cấu hình đối chứng cũng cho thấy tăng số vòng từ 12 lên 20 làm kết quả giảm (1,10 so với 1,25; cả 8 hạt giống đều thấp hơn), là dấu hiệu quá khớp với giai đoạn huấn luyện.
+
+Tóm lại, hai sửa đổi trực tiếp vào phần thưởng không khắc phục được các điểm yếu đã nêu. Kết quả này phù hợp với giả thuyết rằng hạn chế chính của thành phần PPO có thể nằm ở tỷ lệ tín hiệu trên nhiễu của bài toán (khoảng 80 quyết định hằng tháng trong giai đoạn huấn luyện) hơn là ở cách định nghĩa phần thưởng. Mục~\ref{sec:algo} kiểm tra trực tiếp nhận định này bằng cách thay chính thuật toán học.
+
+\section{Thay PPO bằng phương pháp học khác}
+\label{sec:algo}
+
+Mục~\ref{sec:rlimprove} cho thấy sửa phần thưởng không cải thiện PPO. Câu hỏi còn lại là hạn chế nằm ở \emph{thuật toán} PPO, ở \emph{cách học bằng lấy mẫu} chung của học tăng cường, hay ở \emph{dữ liệu}. Mục này giữ nguyên toàn bộ mô hình (Transformer, GAT, đồ thị A250, 20 mã, trần 10\%, chọn mô hình theo tỷ số Sharpe tập kiểm định, chấm 12 lần) và chỉ thay phương pháp cập nhật tham số:
+\begin{itemize}
+  \item \textbf{A2C} (Advantage Actor--Critic): một thuật toán học tăng cường khác cùng họ gradient chính sách. A2C dùng cùng phần thưởng DSR, cùng ước lượng lợi thế GAE, nhưng không cắt tỷ số xác suất và mỗi lô dữ liệu chỉ dùng cho một bước gradient. Số vòng được đặt là 48 để tổng số bước gradient bằng PPO (12 vòng $\times$ 4 epoch).
+  \item \textbf{Tối ưu Sharpe trực tiếp}: không phải học tăng cường. Vì lợi suất ròng $\mathbf{w}_t^{\top}\mathbf{R}_t - c\,\lVert\mathbf{w}_t-\mathbf{w}_{t-1}\rVert_1$ là hàm khả vi theo tỷ trọng, có thể lấy đạo hàm chính xác của tỷ số Sharpe trên toàn giai đoạn huấn luyện theo tham số mạng, thay vì ước lượng gradient bằng cách lấy mẫu hành động như PPO, theo hướng của Zhang và cộng sự \cite{zhang2020}. Tỷ trọng khi huấn luyện là kỳ vọng Dirichlet với bước chọn 20 mã được làm mềm (cổng sigmoid quanh ngưỡng giữa mã thứ 20 và 21) để khả vi; khi đánh giá vẫn dùng đúng phép chiếu như PPO. Mô hình được huấn luyện 48 bước gradient trên toàn bộ giai đoạn huấn luyện, với phí 10 điểm cơ bản hoặc với phí theo thanh khoản ngay trong hàm mục tiêu. Gradient tính theo cách này đã được kiểm tra khớp với vi phân tự động trên cả chuỗi (sai số tương đối khoảng $10^{-7}$ trên một đoạn 9 kỳ).
+\end{itemize}
+Mỗi phương pháp được chạy 10 hạt giống trên giai đoạn kiểm tra chính, 5 hạt giống trên tập thanh khoản và 4 hạt giống trong kiểm định cuốn chiếu (riêng biến thể phí theo thanh khoản không chạy cuốn chiếu).
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Tỷ số Sharpe (trung bình $\pm$ độ lệch chuẩn qua các hạt giống) khi thay PPO bằng A2C hoặc tối ưu Sharpe trực tiếp, ở phí 10 điểm cơ bản và phí theo thanh khoản (TK)}
+\label{tab:v4}
+\begin{adjustbox}{max width=\textwidth}\input{tables/v4}\end{adjustbox}
+\end{table}
+
+\textbf{A2C cho kết quả tương đương PPO.} Dưới phí theo thanh khoản, A2C đạt 1,03 so với 1,13 trên 2024--2025 (3/10 hạt giống tốt hơn), 0,69 so với 0,60 trong kiểm định cuốn chiếu trên cùng bốn hạt giống (2/4 tốt hơn) và 0,72 so với 0,69 trên tập thanh khoản. Các chênh lệch đổi chiều giữa các giai đoạn và nhỏ hơn độ phân tán giữa các hạt giống. Đổi sang một thuật toán học tăng cường khác vì vậy không thay đổi kết luận: hạn chế không nằm ở các chi tiết riêng của PPO.
+
+\textbf{Tối ưu Sharpe trực tiếp học được trên dữ liệu huấn luyện nhưng không tổng quát hóa.} Với gradient chính xác, tỷ số Sharpe trên giai đoạn huấn luyện tăng đều từ 0,29 lên 1,20 qua 48 bước (trung bình 10 hạt giống), trong khi PPO hầu như không cải thiện được phần thưởng huấn luyện (Mục~\ref{sec:training-analysis}). Nhưng trên tập kiểm định 2023, tỷ số Sharpe trung bình qua các lần chấm là $-0{,}31$ và lần chấm tốt nhất trung bình chỉ đạt 0,14 (PPO: 0,86), và trên tập kiểm tra chỉ còn 0,45 dưới phí theo thanh khoản, thấp hơn PPO ở cả 10 hạt giống và thấp hơn cả quy tắc bậc thấp (0,84). Trong kiểm định cuốn chiếu, kết quả cũng thấp hơn PPO ở cả bốn hạt giống (0,18 so với 0,60). Đưa phí theo thanh khoản vào hàm mục tiêu không thay đổi điều này (0,40). Mô hình đã \emph{học thuộc} giai đoạn 2016--2022: với khoảng 80 kỳ quyết định và một mạng có khoảng 120 nghìn tham số, có rất nhiều cách chọn cổ phiếu cho Sharpe cao trong mẫu mà không mang thông tin về tương lai. Ngoại lệ là tập thanh khoản, nơi tối ưu trực tiếp cao hơn PPO (0,83 và 0,94 so với 0,69 trên cùng năm hạt giống; 4/5 tốt hơn), có lẽ vì tập này nhỏ và ít cổ phiếu có lợi suất cực đoan nên mức quá khớp thấp hơn (Sharpe huấn luyện chỉ tăng lên 0,81); dù vậy vẫn thấp hơn quy tắc bậc thấp (1,28).
+
+\textbf{Diễn giải.} Ba phương pháp học cho ba hành vi khác nhau nhưng cùng một kết luận. Học tăng cường với gradient ước lượng bằng lấy mẫu (PPO, A2C) nhận tín hiệu rất nhiễu nên tham số thay đổi ít, và kết quả phần lớn đến từ mạng ban đầu cùng đồ thị dài hạn; điều này phù hợp với việc mạng chưa huấn luyện đạt kết quả tương đương (Mục~\ref{sec:training-analysis}). Khi tín hiệu được làm chính xác, mạng thay đổi nhiều hơn nhưng theo hướng quá khớp. Các kết quả này \emph{gợi ý} rằng hạn chế chính của thành phần học có thể nằm ở \emph{lượng dữ liệu} hơn là ở thuật toán: khoảng 80 quyết định hằng tháng có lẽ không đủ để một mạng nhiều tham số học được quy luật chọn cổ phiếu có giá trị ngoài mẫu. Đây là một giả thuyết phù hợp với bằng chứng chứ chưa phải kết luận: luận văn mới so sánh ba thuật toán với cùng một kiến trúc và một cách thiết kế phần thưởng, nên chưa loại trừ được khả năng một thuật toán, kiến trúc hay cách điều chuẩn khác học hiệu quả hơn trên cùng lượng dữ liệu. Tín hiệu nhiễu của PPO vô tình đóng vai trò điều chuẩn. Điều này cũng giải thích vì sao thành phần có giá trị bền vững trong luận văn là đồ thị tương quan dài hạn -- một cấu trúc được ước lượng từ dữ liệu ngày, không cần học từ 80 quyết định -- và gợi ý rằng hướng cải tiến hiệu quả nhất là tăng lượng dữ liệu cho bước học hoặc giảm mạnh số tham số cần học, thay vì đổi thuật toán.
+
