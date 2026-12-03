@@ -46,7 +46,7 @@ Mỗi lần tái cân bằng làm phát sinh chi phí. Với mô hình chi phí 
 r_t=w_t\T R_t-c\,\lVert w_t-w_{t-1}\rVert_1,
 \label{eq:netret}
 \end{equation}
-trong đó $c$ là tỷ lệ phí trên một đơn vị giá trị giao dịch. Ở kỳ đầu tiên, $w_{0}=0$ nên chi phí bằng $c$ nhân với toàn bộ giá trị danh mục. Mô hình này bỏ qua tác động giá và giới hạn thanh khoản; hệ quả của giả định này được thảo luận ở Chương~\ref{ch:thaoluan}.
+trong đó $c$ là tỷ lệ phí trên một đơn vị giá trị giao dịch. Ở kỳ đầu tiên, $w_{0}=0$ nên chi phí bằng $c$ nhân với toàn bộ giá trị danh mục. Công thức~\eqref{eq:netret} là một dạng đơn giản hóa phổ biến: chính xác ra, đến cuối kỳ $t-1$ tỷ trọng đã ``trôi'' theo giá thành $\tilde w_{t-1,i}=w_{t-1,i}(1+R_{t-1,i})/(1+w_{t-1}\T R_{t-1})$, và lượng phải giao dịch thật là $\lVert w_t-\tilde w_{t-1}\rVert_1$; chi phí cũng làm giảm giá trị danh mục nên lợi suất ròng chính xác là $(1+w_t\T R_t)(1-c\,\lVert\cdot\rVert_1)-1$. Với $c$ nhỏ, sai khác của dạng nhân là bậc hai và không đáng kể; ảnh hưởng của tỷ trọng trôi được kiểm tra ở Mục~\ref{sec:drift}. Mô hình này bỏ qua tác động giá và giới hạn thanh khoản; hệ quả của giả định này được thảo luận ở Chương~\ref{ch:thaoluan}.
 
 \subsection{Các thước đo hiệu quả}
 \label{sec:metrics}
@@ -84,7 +84,7 @@ Tỷ số Sharpe tính từ dữ liệu là một ước lượng và có sai s�
 \mathrm{se}\big(\widehat{\mathrm{SR}}_{1}\big)\approx\sqrt{\frac{1+\tfrac12\,\mathrm{SR}_{1}^{2}}{n}} .
 \label{eq:lo}
 \end{equation}
-Sau khi quy năm, sai số chuẩn được nhân với $\sqrt{p}$. Công thức~\eqref{eq:lo} có một hệ quả thực tế quan trọng cho luận văn. Với tái cân bằng theo tháng trên giai đoạn kiểm tra hai năm, $n=23$ và $p=12$; khi tỷ số Sharpe quy năm vào khoảng $1$, sai số chuẩn quy năm xấp xỉ $\sqrt{12}\cdot\sqrt{(1+1/24)/23}\approx 0{,}74$. Nói cách khác, khoảng tin cậy 95\% của một tỷ số Sharpe bằng $1$ trải từ khoảng $-0{,}4$ đến $2{,}4$. Chênh lệch tỷ số Sharpe vài phần mười giữa hai chiến lược trên một giai đoạn như vậy không đủ để kết luận chiến lược nào tốt hơn. Bailey và López de Prado \cite{bailey2014} bổ sung rằng khi kết quả tốt nhất được chọn ra từ nhiều cấu hình hoặc nhiều lần chạy, tỷ số Sharpe quan sát được còn bị chệch lên. Đây là lý do luận văn báo cáo kết quả trung bình trên nhiều hạt giống và so sánh với phân phối của danh mục ngẫu nhiên, thay vì chỉ báo cáo lần chạy tốt nhất.
+Công thức này dựa trên các giả định: lợi suất độc lập cùng phân phối, có phương sai hữu hạn, và (ở dạng trên) phân phối chuẩn; mẫu đủ lớn để xấp xỉ tiệm cận có hiệu lực. Khi lợi suất có tự tương quan, sai số chuẩn cần hiệu chỉnh (Lo đề xuất một dạng tổng quát dùng ước lượng kiểu Newey--West); khi lợi suất có độ lệch và đuôi dày, số hạng $\tfrac12\mathrm{SR}_1^2$ được thay bằng $1-\gamma_3\mathrm{SR}_1+\tfrac{\gamma_4-1}{4}\mathrm{SR}_1^2$ với $\gamma_3,\gamma_4$ là độ lệch và độ nhọn \cite{bailey2014}. Với $n$ chỉ vài chục tháng, công thức chỉ nên được dùng như một cỡ sai số tham khảo; vì vậy luận văn bổ sung bootstrap khối dừng, vốn không cần giả định độc lập hay phân phối chuẩn (Mục~\ref{sec:robust2}). Sau khi quy năm, sai số chuẩn được nhân với $\sqrt{p}$; phép nhân này cũng dựa trên giả định lợi suất các kỳ độc lập. Công thức~\eqref{eq:lo} có một hệ quả thực tế quan trọng cho luận văn. Với tái cân bằng theo tháng trên giai đoạn kiểm tra hai năm, $n=23$ và $p=12$; khi tỷ số Sharpe quy năm vào khoảng $1$, sai số chuẩn quy năm xấp xỉ $\sqrt{12}\cdot\sqrt{(1+1/24)/23}\approx 0{,}74$. Nói cách khác, khoảng tin cậy 95\% của một tỷ số Sharpe bằng $1$ trải từ khoảng $-0{,}4$ đến $2{,}4$. Chênh lệch tỷ số Sharpe vài phần mười giữa hai chiến lược trên một giai đoạn như vậy không đủ để kết luận chiến lược nào tốt hơn. Bailey và López de Prado \cite{bailey2014} bổ sung rằng khi kết quả tốt nhất được chọn ra từ nhiều cấu hình hoặc nhiều lần chạy, tỷ số Sharpe quan sát được còn bị chệch lên. Đây là lý do luận văn báo cáo kết quả trung bình trên nhiều hạt giống và so sánh với phân phối của danh mục ngẫu nhiên, thay vì chỉ báo cáo lần chạy tốt nhất.
 
 \section{Mô hình chuỗi thời gian}
 \label{sec:lt-chuoi}
@@ -114,7 +114,7 @@ với $Q=ZW_Q$, $K=ZW_K$, $V=ZW_V$ và $d_k$ là số chiều của khóa. Ma tr
 \operatorname{MHA}(Z)=\big[\operatorname{Attn}_1(Z)\,\Vert\,\cdots\,\Vert\,\operatorname{Attn}_H(Z)\big]W_O .
 \end{equation}
 
-Vì phép chú ý bất biến với hoán vị của các bước, thông tin vị trí được bổ sung bằng mã hóa vị trí dạng sin:
+Không có thông tin vị trí, tự chú ý (khi không dùng mặt nạ) là \emph{đẳng biến} với hoán vị (permutation equivariant): hoán vị thứ tự các bước đầu vào chỉ làm hoán vị tương ứng các biểu diễn đầu ra, nên mô hình không phân biệt được thứ tự thời gian. Nó không \emph{bất biến} với hoán vị -- đầu ra có thay đổi, nhưng chỉ đổi chỗ. Vì vậy thông tin vị trí được bổ sung bằng mã hóa vị trí dạng sin:
 \begin{equation}
 \mathrm{PE}(s,2k)=\sin\!\big(s/10000^{2k/d}\big),\qquad \mathrm{PE}(s,2k+1)=\cos\!\big(s/10000^{2k/d}\big).
 \label{eq:pe}
@@ -262,6 +262,8 @@ D_t=\frac{\partial S_t}{\partial\eta}\Big|_{\eta=0}=\frac{B_{t-1}\,\Delta A_t-\t
 \label{eq:dsr}
 \end{equation}
 $D_t$ đo mức độ mà lợi suất $r_t$ vừa quan sát làm tăng hay giảm tỷ số Sharpe trượt. Tử số cho thấy hai tác động: lợi suất cao hơn trung bình ($\Delta A_t>0$) làm tăng $D_t$, còn lợi suất có bình phương lớn hơn mô-men bậc hai hiện tại ($\Delta B_t>0$) làm giảm $D_t$ khi trung bình đang dương -- tức biến động bất thường bị phạt ngay cả khi nó theo hướng có lợi. Nhờ đó, cực đại tổng các $D_t$ khuyến khích tác tử tìm lợi suất cao và ổn định, thay vì chỉ lợi suất cao.
+
+Cần nhấn mạnh rằng tối đa hóa tổng các $D_t$ chỉ là một \emph{mục tiêu xấp xỉ}, không đồng nhất với tối đa hóa tỷ số Sharpe của toàn bộ chuỗi lợi suất cuối kỳ. Thứ nhất, $D_t$ là hệ số bậc nhất của khai triển, chỉ chính xác khi $\eta$ nhỏ. Thứ hai, $A_t$ và $B_t$ là trung bình trượt hàm mũ, nên $D_t$ đo đóng góp vào một tỷ số Sharpe \emph{trượt} có trọng số nghiêng về quá khứ gần, chứ không phải tỷ số Sharpe với trọng số đều trên cả giai đoạn. Thứ ba, trong học tăng cường, tổng phần thưởng còn được chiết khấu bởi $\gamma$ và cắt ngưỡng (Mục~\ref{sec:agent}). Vì vậy, một chính sách đạt tổng $D_t$ cao hơn không nhất thiết có tỷ số Sharpe cuối kỳ cao hơn; luận văn dùng tỷ số Sharpe tính trên cả chuỗi (không phải tổng phần thưởng) để chọn mô hình và đánh giá.
 
 Mẫu số của~\eqref{eq:dsr} là lũy thừa $3/2$ của phương sai trượt. Khi phương sai trượt còn nhỏ -- điển hình ở những bước đầu của một quỹ đạo, khi $A$ và $B$ mới được khởi tạo từ rất ít quan sát -- $D_t$ có thể nhận giá trị rất lớn. Cách khởi tạo các mô-men vì vậy là một chi tiết cài đặt có ảnh hưởng thực sự; cách xử lý của luận văn được trình bày ở Mục~\ref{sec:agent}.
 

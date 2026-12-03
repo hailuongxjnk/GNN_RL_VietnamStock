@@ -116,7 +116,8 @@ tb = ("\\begin{tabular}{@{}lcccccc@{}}\n\\toprule\n & \\multicolumn{3}{c}{2024--
       "\\cmidrule(lr){2-4}\\cmidrule(lr){5-7}\nMô hình so với & Chênh lệch & KTC 95\\% & $p$ & Chênh lệch & KTC 95\\% & $p$ \\\\\n\\midrule\n")
 for k, lab in names.items():
     a, b = boot['test'][k], boot['wf'][k]
-    tb += f"{lab} & {f(a['diff'])} & [{f(a['lo'])}; {f(a['hi'])}] & {f(a['p'])} & {f(b['diff'])} & [{f(b['lo'])}; {f(b['hi'])}] & {f(b['p'])} \\\\\n"
+    fp = lambda x: f"{x:.3f}".replace('.', '{,}')                                   # p ghi 3 chữ số (vd. 0,002)
+    tb += f"{lab} & {f(a['diff'])} & [{f(a['lo'])}; {f(a['hi'])}] & {fp(a['p'])} & {f(b['diff'])} & [{f(b['lo'])}; {f(b['hi'])}] & {fp(b['p'])} \\\\\n"
 tb += "\\bottomrule\n\\end{tabular}\n"
 open(os.path.join(TAB, 'bootstrap.tex'), 'w').write(tb)
 
