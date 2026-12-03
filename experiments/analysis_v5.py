@@ -121,7 +121,7 @@ for k, lab in names:
     v = S['ctrl'].get(k)
     if v is None: continue
     w = v.get('wf_same_seeds') if k == 'proposed' else v.get('wf')
-    tb += (f"{lab} & {v['n_learned']:,}".replace(',', '.') + f" & {fm(v['test'])} & {f(np.mean(v['mdd']) * 100, 1)} & "
+    tb += (f"{lab} & " + f"{v['n_learned']:,}".replace(',', '.') + f" & {fm(v['test'])} & {f(np.mean(v['mdd']) * 100, 1)} & "
            f"{f(np.mean(v['turn']))} & {fm(w) if w else '--'} \\\\\n")
 tb += "\\bottomrule\n\\end{tabular}\n"
 open(os.path.join(TAB, 'v5_ctrl.tex'), 'w').write(tb)
