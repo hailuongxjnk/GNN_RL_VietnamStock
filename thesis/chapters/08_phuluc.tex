@@ -81,9 +81,24 @@ python train_v4.py 4          # A2C, toi uu Sharpe truc tiep
 python analysis_v4.py         # bang ket qua
 python analysis_encoder.py    # Transformer so voi LSTM, cung hat giong
 python analysis_extra.py       # bang va hinh cuon chieu, thanh khoan
+python analysis_turnover.py    # luan chuyen theo ty trong da troi
+python analysis_confound.py    # thanh khoan cua ma duoc chon, do ben khong chong lan
+python train_v5.py 4          # duong cong hoc, mo hinh it tham so, doi chung xao tron
+python analysis_v5.py         # bang va hinh Muc 4.x (duong cong hoc)
 \end{verbatim}}
 
 Tính đúng đắn của quy trình dựng dữ liệu đã được kiểm chứng: khi dựng bảng dữ liệu \emph{không} điều chỉnh giá (\texttt{python build\_dataset.py raw}), bảng thu được có đúng 554.556 dòng như trong sổ tay gốc, và việc nạp mô hình đã lưu \texttt{model\_weekly.pt} rồi đánh giá trên tập kiểm tra cho các chỉ số trùng khớp với kết quả lưu trong sổ tay gốc (lợi suất tích lũy 18,4\%, tỷ số Sharpe 0,53, mức sụt giảm tối đa $-14{,}6\%$). Các thực nghiệm được chạy trên CPU; mỗi lần huấn luyện mô hình Transformer + GAT với 12 vòng lặp PPO mất khoảng 12--14 phút trên một nhân xử lý.
+
+\section{Môi trường tính toán, cấu hình và điều kiện truy cập dữ liệu}
+\label{app:env}
+
+\textit{Phần mềm.} Python 3.13, PyTorch 2.15 (chạy trên CPU, \texttt{torch.set\_num\_threads(1)} cho mỗi tiến trình), NumPy 2.5, pandas 3.0, scikit-learn 1.9, Matplotlib; mạng GAT và Transformer được cài đặt trực tiếp bằng PyTorch, không dùng thư viện đồ thị riêng. Phần cứng: máy chủ 4 nhân Intel Xeon 2,3 GHz, không dùng GPU; nhiều hạt giống được chạy song song, mỗi hạt giống một tiến trình.
+
+\textit{Cấu hình thực nghiệm chính.} Mọi siêu tham số của mô hình đề xuất được liệt kê ở Bảng~\ref{tab:hyper}; các hằng số dùng chung (số mã nắm giữ $K=20$, trần tỷ trọng 10\%, phí 10 điểm cơ bản, ngày chia tập, cửa sổ và ngưỡng đồ thị) được khai báo một lần trong \texttt{experiments/common.py} và \texttt{run\_experiments.py}. Hạt giống ngẫu nhiên được đặt cho cả PyTorch và NumPy trước khi khởi tạo mạng và trước khi huấn luyện; với cùng hạt giống, kết quả được tái lập chính xác (Mục~\ref{sec:curve} kiểm tra lại điều này bằng một lần chạy độc lập). Mỗi kết quả được lưu kèm cấu hình, hạt giống, lịch sử huấn luyện và chuỗi tỷ trọng theo từng kỳ trong \texttt{experiments/results/}.
+
+\textit{Mã nguồn.} Toàn bộ mã nguồn (mô hình gốc, các kịch bản thực nghiệm và mã \LaTeX{} của luận văn) được lưu trong kho Git \texttt{github.com/hailuongxjnk/GNN\_RL\_VietnamStock}; mã có thể được cung cấp cho hội đồng khi có yêu cầu.
+
+\textit{Dữ liệu.} Giá, khối lượng, P/E, P/B, vốn hóa và báo cáo tài chính được lấy từ Bloomberg theo giấy phép sử dụng cho mục đích nghiên cứu, nên không thể phân phối lại dữ liệu gốc. Người muốn tái lập cần có quyền truy cập Bloomberg (hoặc một nguồn tương đương) và trích xuất các trường liệt kê ở Bảng~\ref{tab:sources} cho danh sách mã và giai đoạn đã nêu; các bước tiếp theo -- điều chỉnh giá, tính đặc trưng, dựng đồ thị và huấn luyện -- hoàn toàn được tái lập bằng các kịch bản ở trên. Các chuỗi vĩ mô (CPI, lợi suất trái phiếu, lãi suất liên ngân hàng, VN-Index, tỷ giá) là dữ liệu công khai.
 
 \chapter{ĐỐI CHIẾU VỚI BÀI BÁO ĐÃ CÔNG BỐ}
 \label{app:paper}
@@ -103,7 +118,7 @@ Dữ liệu giá & Giá đóng cửa chưa điều chỉnh & Đã điều chỉn
 Phần thưởng DSR & Khởi tạo từ một quan sát & Làm nóng 12 bước \\
 Chọn mô hình & Sharpe kiểm định, dropout bật & Sharpe kiểm định, dropout tắt \\
 Số vòng lặp PPO & 8 & 12 \\
-Số hạt giống & 2 & 10 (cấu hình chính), 3 (biến thể) \\
+Số hạt giống & 2 & 10 cho mỗi biến thể chính; 8 cho kiểm định cuốn chiếu \\
 Đối chứng & Phân bổ đều, VN-Index, hai phép loại bỏ thành phần & Thêm Markowitz, động lượng, danh mục ngẫu nhiên, mạng chưa huấn luyện, các quy tắc cấu trúc \\
 Giai đoạn đánh giá & 2024--2025 & 2024--2025; thêm kiểm định cuốn chiếu 2020--2025 và tập thanh khoản \\
 \bottomrule
@@ -111,6 +126,12 @@ Giai đoạn đánh giá & 2024--2025 & 2024--2025; thêm kiểm định cuốn 
 \end{table}
 
 Để bảo đảm tính liên tục, thiết lập của bài báo đã được chạy lại nguyên vẹn bằng mã nguồn gốc trên dữ liệu chưa điều chỉnh. Hai hạt giống đầu cho đúng kết quả đã công bố (tỷ số Sharpe 1,78 và 0,58; trung bình 1,18); hai hạt giống bổ sung cho 0,84 và 0,77. Trên dữ liệu chưa điều chỉnh, danh mục phân bổ đều đạt tỷ số Sharpe 0,72 và lợi suất 20,7\%; sau khi điều chỉnh giá, các con số tương ứng là 0,90 và 28,0\%. Chênh lệch này cho thấy mức độ ảnh hưởng của việc điều chỉnh giá và là lý do luận văn dùng dữ liệu đã điều chỉnh cho mọi kết quả chính.
+
+\section*{Đóng góp riêng của học viên}
+
+\textit{Trong bài báo} \cite{tran2026dynamic}: \todo{học viên bổ sung vai trò cụ thể, ví dụ: thu thập và xử lý dữ liệu, cài đặt mô hình, chạy thực nghiệm, viết bản thảo; vai trò của các đồng tác giả}.
+
+\textit{Trong luận văn}, ngoài phần kế thừa từ bài báo (kiến trúc Transformer + GAT + PPO và mã nguồn mô hình gốc), toàn bộ các nội dung sau do học viên thực hiện: (i) phép điều chỉnh giá theo sự kiện doanh nghiệp và việc dựng lại bộ dữ liệu; (ii) phân tích sự tồn tại và độ bền của quan hệ tương quan dài hạn (Mục~\ref{sec:graph}) và việc chuyển đồ thị chính từ 60 sang 250 phiên; (iii) cách khởi tạo phần thưởng DSR có làm nóng; (iv) toàn bộ hệ thống đánh giá mở rộng -- 10 hạt giống cho mọi biến thể, danh mục ngẫu nhiên, mạng chưa huấn luyện, quy tắc không học, kiểm định cuốn chiếu 2020--2025, tập thanh khoản tốt, bootstrap khối dừng, độ nhạy theo chi phí và ràng buộc, đường cong học và đối chứng xáo trộn; (v) các thí nghiệm thay thế PPO (học có giám sát, A2C, tối ưu Sharpe trực tiếp) và sửa đổi phần thưởng; và (vi) mọi phân tích, diễn giải và kết luận trình bày trong luận văn. Các kết quả của luận văn đều được tính lại trên dữ liệu đã điều chỉnh và không dùng lại con số nào của bài báo.
 
 \chapter{THỐNG KÊ MÔ TẢ VÀ KẾT QUẢ CHI TIẾT}
 \label{app:detail}
@@ -127,6 +148,17 @@ Bảng~\ref{tab:featdesc} trình bày thống kê mô tả của 19 đặc trưn
 \end{table}
 
 Hai điểm trong Bảng~\ref{tab:featdesc} cần được lưu ý. Thứ nhất, sau khi điều chỉnh giá (Mục~\ref{sec:adjust}) vẫn còn một số ít lợi suất ngày vượt biên độ dao động thông thường; đó là các phiên giao dịch đầu tiên, các phiên không áp dụng biên độ hoặc các phiên thị trường sụp đổ. Thứ hai, một số đặc trưng có đuôi rất dài (P/E, tăng trưởng lợi nhuận, thay đổi khối lượng); phép chuẩn hóa theo lát cắt ngang và phép cắt về $[-10,10]$ ở Mục~\ref{sec:snapshot} nhằm hạn chế ảnh hưởng của các giá trị này.
+
+\textit{Đơn vị và cách tính.} Để đọc đúng Bảng~\ref{tab:featdesc}, đơn vị và phép biến đổi của từng đặc trưng như sau.
+\begin{itemize}[leftmargin=1cm]
+  \item \texttt{log\_return}: lợi suất logarit ngày của giá đã điều chỉnh. \texttt{log\_volume}: \emph{thay đổi} logarit của khối lượng so với phiên trước, $\ln\big((v_s+\epsilon)/(v_{s-1}+\epsilon)\big)$ với $\epsilon=10^{-12}$; giá trị cực tiểu $-44$ xuất hiện khi khối lượng giảm từ mức dương về 0 (phiên không có giao dịch).
+  \item \texttt{volatility\_20d}, \texttt{volatility\_60d}: độ lệch chuẩn của lợi suất logarit ngày trên 20 và 60 phiên, quy năm bằng $\sqrt{252}$ (đơn vị: tỷ lệ/năm). \texttt{momentum\_20d}, \texttt{momentum\_60d}: lợi suất logarit tích lũy 20 và 60 phiên. \texttt{ma\_ratio}: trung bình động 20 phiên chia trung bình động 50 phiên của giá. \texttt{rsi\_14}: chỉ số sức mạnh tương đối 14 phiên, thang 0--100.
+  \item \texttt{log\_amihud\_20d}: logarit tự nhiên của trung bình 20 phiên của $|r_s|/\text{giá trị giao dịch}_s$, giá trị giao dịch tính bằng đồng; vì mẫu số tính bằng đồng nên giá trị logarit rất âm (khoảng $-27$), và giá trị càng lớn thì cổ phiếu càng kém thanh khoản.
+  \item \texttt{PE\_RATIO}, \texttt{PX\_TO\_BOOK\_RATIO}: hệ số P/E và P/B theo ngày từ Bloomberg (lần). \texttt{ROE}: lợi nhuận ròng bốn quý gần nhất chia vốn chủ sở hữu (tỷ lệ). \texttt{A/E}: tổng tài sản chia vốn chủ sở hữu (lần). \texttt{Net income growth}: thay đổi tương đối của lợi nhuận ròng bốn quý gần nhất so với cùng kỳ năm trước, $(\mathrm{NI}_q-\mathrm{NI}_{q-4})/\mathrm{NI}_{q-4}$ (tỷ lệ, không phải \%). Các chỉ số tài chính được gắn theo ngày công bố và giữ nguyên đến kỳ công bố sau.
+  \item \texttt{inflation}: lạm phát CPI so với cùng kỳ (tỷ lệ). \texttt{bond\_yield}: lợi suất trái phiếu Chính phủ (đơn vị: \%/năm). \texttt{interbank\_rate}: lãi suất liên ngân hàng (tỷ lệ/năm). \texttt{vnindex\_return}: lợi suất ngày của VN-Index (đơn vị: \%). \texttt{usdvnd\_fx\_rate}: tỷ giá được nguồn dữ liệu niêm yết dưới dạng \emph{số đô la Mỹ cho 10.000 đồng}; ví dụ giá trị 0,380 tương ứng khoảng $10.000/0{,}380\approx 26.300$ đồng/USD. Vì mọi đặc trưng đều được chuẩn hóa trước khi đưa vào mô hình, việc chọn đơn vị không ảnh hưởng đến kết quả, nhưng chiều của biến này ngược với cách niêm yết thông thường (đồng/USD): giá trị giảm nghĩa là đồng Việt Nam mất giá.
+\end{itemize}
+
+\textit{Các giá trị ngoại lệ của P/E và tăng trưởng lợi nhuận.} Các giá trị cực đoan là đúng về mặt số học chứ không phải lỗi nhập liệu: chúng xuất hiện khi mẫu số gần bằng không. P/E vượt 1.000 ở 1.424 quan sát (khoảng 0,3\% số quan sát có P/E), khi lợi nhuận bốn quý dương nhưng rất nhỏ; giá trị lớn nhất 127.156 là của NVB vào tháng 4/2022. Tăng trưởng lợi nhuận nhỏ hơn $-100$ (tức giảm hơn 10.000\%) ở 384 quan sát, khi lợi nhuận cùng kỳ năm trước gần bằng không; giá trị nhỏ nhất $-83.696$ cũng thuộc NVB (tháng 1/2024). Các giá trị này không được xóa thủ công; ảnh hưởng của chúng bị giới hạn bởi phép chuẩn hóa theo lát cắt ngang rồi cắt về $[-10,10]$, nên một quan sát cực đoan chỉ nhận giá trị chuẩn hóa tối đa 10. Tuy nhiên, vì phép chuẩn hóa dùng trung bình và độ lệch chuẩn (không phải trung vị và độ trải tứ phân vị), một giá trị cực đoan vẫn làm tăng độ lệch chuẩn của lát cắt và nén giá trị chuẩn hóa của các cổ phiếu khác về gần không trong những phiên đó, tức đặc trưng này gần như mất thông tin ở các phiên có ngoại lệ. Một cách xử lý tốt hơn -- chẳng hạn dùng nghịch đảo E/P thay cho P/E, hoặc xếp hạng theo phân vị -- là một hướng cải tiến.
 
 \section{Kết quả của từng lần huấn luyện}
 

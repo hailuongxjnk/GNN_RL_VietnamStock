@@ -63,7 +63,7 @@ Soleymani và Paquet \cite{soleymani2021} đề xuất DeepPocket, trong đó m�
 
 Các công trình gần đây chú trọng tính \emph{động} của đồ thị. Sun và cộng sự \cite{sun2024cikm} mô hình hóa đồng thời quan hệ dài hạn và ngắn hạn giữa các cổ phiếu trong một khung học tăng cường trên đồ thị động. Ma và Nan \cite{ma2024} xây dựng đồ thị từ tương quan trong miền thời gian--tần số. Bian và cộng sự \cite{bian2024} dùng đồ thị động xây dựng từ tin tức. Li, Zhang và Wang \cite{li2025alphagat} đề xuất AlphaGAT, một phương pháp học hai giai đoạn dựa trên mạng chú ý đồ thị cho lựa chọn danh mục thích nghi.
 
-Bảng~\ref{tab:related} tóm tắt đặc điểm của các nhóm phương pháp. Có thể thấy mô hình lai đồ thị--học tăng cường là nhóm duy nhất đồng thời mô hình hóa quan hệ giữa các tài sản, tối ưu trực tiếp quyết định và tính đến chi phí giao dịch; đổi lại, nhóm này phức tạp nhất và nhạy nhất với lượng dữ liệu cũng như tính ngẫu nhiên trong huấn luyện.
+Bảng~\ref{tab:related} tóm tắt đặc điểm của các nhóm phương pháp. Bảng phản ánh dạng \emph{phổ biến} của mỗi nhóm, không phải giới hạn của nó: tối ưu hóa trung bình--phương sai có thể được mở rộng thành bài toán nhiều kỳ có chi phí giao dịch \cite{garleanu2013}, và học tăng cường không dùng đồ thị cũng tối ưu trực tiếp quyết định có tính chi phí. Điểm riêng của mô hình lai đồ thị--học tăng cường là kết hợp trong \emph{một} mô hình học được cả cấu trúc quan hệ phi tuyến giữa các tài sản lẫn quyết định phân bổ tuần tự có chi phí; đổi lại, nhóm này phức tạp nhất và nhạy nhất với lượng dữ liệu cũng như tính ngẫu nhiên trong huấn luyện.
 
 \begin{table}[ht]
 \centering\small
@@ -73,7 +73,7 @@ Bảng~\ref{tab:related} tóm tắt đặc điểm của các nhóm phương ph�
 \toprule
 Nhóm phương pháp & Quan hệ giữa tài sản & Phi tuyến, đa đặc trưng & Quyết định tuần tự, chi phí & Nhu cầu dữ liệu \\
 \midrule
-Trung bình--phương sai \cite{markowitz1952,ledoit2004} & Tuyến tính, tĩnh & Không & Không & Thấp \\
+Trung bình--phương sai \cite{markowitz1952,ledoit2004,garleanu2013} & Tuyến tính & Không & Có ở dạng nhiều kỳ & Thấp \\
 Phân bổ đều $1/N$ \cite{demiguel2009} & Không & Không & Không & Không \\
 Học sâu chuỗi thời gian \cite{fischer2018,ma2023} & Không tường minh & Có & Gián tiếp & Cao \\
 GNN dự báo/xếp hạng \cite{chen2018,feng2019,kim2019} & Có & Có & Không & Cao \\
