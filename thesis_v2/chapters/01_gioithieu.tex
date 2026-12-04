@@ -1,0 +1,54 @@
+\chapter{GIỚI THIỆU}
+\label{ch:gioithieu}
+
+\section{Lý do chọn đề tài}
+
+Tối ưu hóa danh mục đầu tư là một trong những bài toán trung tâm của tài chính định lượng: với một lượng vốn và một tập tài sản rủi ro, nhà đầu tư cần quyết định phân bổ vốn sao cho cân bằng tốt nhất giữa lợi nhuận kỳ vọng và rủi ro. Kể từ công trình của Markowitz \cite{markowitz1952}, bài toán đã được nghiên cứu hơn bảy thập kỷ nhưng vẫn khó trong thực hành, vì lợi suất kỳ vọng và cấu trúc phụ thuộc giữa các tài sản phải ước lượng từ dữ liệu quá khứ trong khi bản thân chúng thay đổi theo thời gian. Thị trường chứng khoán Việt Nam là một bối cảnh mà khó khăn này bộc lộ rõ: giai đoạn 2016--2025 gồm nhiều pha rất khác nhau (tăng trưởng 2016--2018, cú sốc COVID-19, làn sóng nhà đầu tư cá nhân 2020--2021, suy giảm sâu 2022, đợt tăng 2024--2025 tập trung vào vài cổ phiếu vốn hóa lớn), thanh khoản phân hóa mạnh và mức độ đồng biến động theo ngành cao.
+
+Học sâu mở ra hai hướng bổ sung cho nhau. Mạng nơ-ron đồ thị (GNN) \cite{kipf2017,velickovic2018} đưa quan hệ giữa các cổ phiếu vào mô hình -- điều mà các mô hình chuỗi thời gian như LSTM \cite{hochreiter1997} hay Transformer \cite{vaswani2017} xử lý từng mã độc lập thường bỏ qua, trong khi giá trị của đa dạng hóa nằm chính ở quan hệ đó. Học tăng cường (RL) \cite{sutton2018} coi việc tái cân bằng là chuỗi quyết định tuần tự và tối ưu trực tiếp một tiêu chí hiệu quả có tính chi phí giao dịch. Một câu hỏi thiết kế trung tâm của mô hình dựa trên đồ thị là \emph{dùng quan hệ nào để nối các cổ phiếu}: tương quan ước lượng trên cửa sổ ngắn bám sát hiện tại nhưng nhiễu, còn các nhóm cổ phiếu ngân hàng, chứng khoán, thép, dầu khí đồng biến động bền vững qua nhiều năm. Quan hệ tương quan \emph{dài hạn} này vì vậy là ứng viên tự nhiên cho cấu trúc đồ thị.
+
+Việc kết hợp GNN với RL đã được nghiên cứu trên một số thị trường lớn \cite{soleymani2021,sun2024graphsage,sun2024cikm,ma2024,li2025alphagat}, nhưng còn rất ít cho thị trường Việt Nam. Với lịch sử dữ liệu ngắn và tập cổ phiếu thay đổi nhanh, câu hỏi cần trả lời trước tiên là: \emph{có xây dựng và vận hành được một mô hình như vậy trên dữ liệu Việt Nam không, nó hoạt động ra sao so với các mốc so sánh quen thuộc, và cần những điều kiện nào để phát huy tác dụng?} Vì kết quả của các thuật toán gradient chính sách biến động mạnh theo hạt giống ngẫu nhiên \cite{henderson2018,engstrom2020} và tỷ số Sharpe trên giai đoạn ngắn có sai số lớn \cite{lo2002,bailey2014}, câu hỏi này cần một quy trình thực nghiệm có kiểm soát.
+
+\section{Bài toán và mục tiêu nghiên cứu}
+
+Tại ngày giao dịch đầu tiên của mỗi tháng, mô hình nhận thông tin quá khứ -- chuỗi 60 phiên của 19 đặc trưng cho từng mã và đồ thị tương quan giữa các mã -- và trả về một véc-tơ tỷ trọng không âm, có tổng bằng 1, gồm tối đa 20 mã và mỗi mã không quá 10\% giá trị danh mục. Lợi suất của danh mục trong tháng tiếp theo, trừ phí giao dịch, là kết quả của quyết định đó. Tiêu chí đánh giá chính là tỷ số Sharpe, kèm mức sụt giảm tối đa và tỷ số Calmar.
+
+Mục tiêu tổng quát của luận văn là nghiên cứu \emph{tính khả thi} của một mô hình học sâu lai (GNN + RL) khai thác quan hệ tương quan dài hạn để phân bổ danh mục cổ phiếu Việt Nam. Luận văn không đặt mục tiêu tạo ra một hệ thống vượt trội thị trường, mà trả lời bốn câu hỏi:
+\begin{enumerate}
+  \item Quan hệ tương quan dài hạn giữa các cổ phiếu Việt Nam có tồn tại, có cấu trúc và bền vững ngoài mẫu không?
+  \item Có thể huấn luyện đầu--cuối một mô hình Transformer--GAT--PPO trên tập cổ phiếu thay đổi theo thời gian, luôn tạo danh mục hợp lệ và không dùng thông tin tương lai không?
+  \item Mô hình hoạt động ra sao so với các chiến lược đối chứng, ổn định đến đâu qua các hạt giống và qua nhiều năm?
+  \item Thành phần nào -- đồ thị dài hạn, bộ mã hóa hay bước học tăng cường -- thực sự tạo ra giá trị?
+\end{enumerate}
+
+\section{Đối tượng, phạm vi và phương pháp nghiên cứu}
+
+\begin{itemize}
+  \item \textit{Dữ liệu:} 222 mã cổ phiếu Việt Nam từng có vốn hóa trên 5.000 tỷ đồng, giai đoạn 04/01/2016--31/12/2025, chia theo thời gian thành huấn luyện (2016--2022), kiểm định (2023) và kiểm tra (2024--2025).
+  \item \textit{Bài toán:} chỉ vị thế mua, đầu tư toàn bộ vốn, tái cân bằng theo tháng, tối đa 20 mã, trần 10\% mỗi mã, phí tuyến tính 10 điểm cơ bản.
+  \item \textit{Quan hệ tương quan dài hạn:} tương quan Pearson của lợi suất ngày trên cửa sổ trượt 250 phiên; cửa sổ 60 phiên làm đối chứng ngắn hạn.
+  \item \textit{Phương pháp:} cài đặt toàn bộ mô hình bằng PyTorch; kiểm thử ngược theo thứ tự thời gian; báo cáo trên 10 hạt giống; so sánh với phân bổ đều, VN-Index, Markowitz, động lượng, danh mục ngẫu nhiên, mạng chưa huấn luyện, học có giám sát và quy tắc không học; kiểm định cuốn chiếu 2020--2025 và kiểm tra trên tập cổ phiếu thanh khoản tốt.
+  \item \textit{Ngoài phạm vi:} giao dịch tần suất cao, tác động giá của lệnh, giới hạn khối lượng theo mã, biên độ và chu kỳ thanh toán, dữ liệu văn bản.
+\end{itemize}
+
+\section{Đóng góp của luận văn}
+
+\begin{itemize}
+  \item \textit{Bằng chứng về quan hệ tương quan dài hạn trên thị trường Việt Nam:} các nhóm cổ phiếu tìm được hoàn toàn từ giá trùng với nhóm ngành; quan hệ ước lượng trên 2016--2022 tiếp tục đúng trên 2024--2025; đồ thị 250 phiên ổn định hơn hẳn đồ thị 60 phiên.
+  \item \textit{Một khung mô hình lai huấn luyện đầu--cuối:} bộ mã hóa Transformer có mặt nạ nhân quả, mạng chú ý đồ thị trên đồ thị dài hạn, tác tử PPO với chính sách Dirichlet và phần thưởng là tỷ số Sharpe vi phân sau phí; tập cổ phiếu thay đổi theo thời gian qua mặt nạ đủ điều kiện.
+  \item \textit{Một bộ dữ liệu được xử lý cẩn thận:} 19 đặc trưng cho 222 mã trong mười năm; giá được điều chỉnh theo sự kiện doanh nghiệp; chỉ số tài chính gắn theo ngày công bố; mọi phép chuẩn hóa chỉ dùng dữ liệu quá khứ.
+  \item \textit{Một quy trình đánh giá có kiểm soát,} tách đóng góp của \emph{quá trình học} khỏi đóng góp của \emph{kiến trúc và đồ thị} bằng các đối chứng ít gặp trong tài liệu (mạng chưa huấn luyện, quy tắc không học, học có giám sát, huấn luyện trên lợi suất bị xáo trộn), và báo cáo cả những kết quả không thuận lợi cho mô hình.
+\end{itemize}
+
+Một phần nội dung của luận văn đã được công bố trong bài báo \cite{tran2026dynamic}, và bố cục luận văn theo bố cục của bài báo đó. So với bài báo, luận văn chuyển trọng tâm sang đồ thị tương quan dài hạn, sửa dữ liệu giá theo sự kiện doanh nghiệp, hiệu chỉnh phần thưởng và cách chọn mô hình, mở rộng số hạt giống, chiến lược đối chứng và các phép kiểm tra độ vững; vì vậy các con số không trùng với bài báo (Phụ lục~\ref{app:paper}).
+
+\section{Bố cục của luận văn}
+
+Ngoài chương Giới thiệu này, luận văn gồm bốn chương, theo đúng thứ tự các mục của bài báo \cite{tran2026dynamic}:
+\begin{itemize}
+  \item \textbf{Chương~\ref{ch:tongquan} -- Các nghiên cứu liên quan:} học sâu và học tăng cường cho tối ưu hóa danh mục; tối ưu hóa danh mục dựa trên đồ thị; khoảng trống nghiên cứu.
+  \item \textbf{Chương~\ref{ch:mohinh} -- Phương pháp:} phát biểu bài toán, xây dựng đồ thị tương quan dài hạn (kèm bằng chứng dữ liệu), biểu diễn Transformer--GAT và huấn luyện PPO với phần thưởng DSR.
+  \item \textbf{Chương~\ref{ch:thucnghiem} -- Thực nghiệm:} thiết lập thực nghiệm và dữ liệu, kết quả tổng thể, phân tích loại bỏ thành phần và thảo luận.
+  \item \textbf{Chương~\ref{ch:ketluan} -- Kết luận:} các kết luận chính, hạn chế và hướng nghiên cứu tiếp theo.
+\end{itemize}
+Nền tảng lý thuyết, chi tiết xử lý dữ liệu, các thí nghiệm bổ sung, mã nguồn và phần đối chiếu với bài báo được trình bày ở Phụ lục~\ref{ch:lythuyet}--\ref{app:paper}.
