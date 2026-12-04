@@ -1,0 +1,535 @@
+\chapter{THỰC NGHIỆM}
+\label{ch:thucnghiem}
+
+Chương này đánh giá tính khả thi của mô hình. Mục~\ref{sec:setup} mô tả dữ liệu, giao thức đánh giá và các chiến lược đối chứng. Mục~\ref{sec:overall} trình bày kết quả tổng thể trên giai đoạn kiểm tra 2024--2025 và trong kiểm định cuốn chiếu 2020--2025. Mục~\ref{sec:ablation-all} phân tích vai trò của từng thành phần: đồ thị dài hạn, bộ mã hóa, và bước học tăng cường. Mục~\ref{sec:discussion} thảo luận độ vững, điều kiện áp dụng và đánh giá tổng hợp tính khả thi. Các phân tích phụ (quá trình huấn luyện, hành vi chính sách, các thí nghiệm cải tiến) được trình bày ở Phụ lục~\ref{app:extra}.
+
+\section{Thiết lập thực nghiệm}
+\label{sec:setup}
+
+\subsection{Dữ liệu}
+\label{sec:data}
+
+Dữ liệu bao phủ giai đoạn từ 04/01/2016 đến 31/12/2025 (2.498 phiên giao dịch); dữ liệu năm 2015 được dùng thêm để tính các chỉ báo cần lịch sử cho những phiên đầu năm 2016. Bảng~\ref{tab:sources} tóm tắt các nguồn. Dữ liệu định giá, vốn hóa và vĩ mô được lấy từ Bloomberg Terminal -- hệ thống dữ liệu tài chính được các tổ chức tham gia thị trường sử dụng rộng rãi; dữ liệu giao dịch và báo cáo tài chính của từng doanh nghiệp được thu thập qua API dữ liệu thị trường FireAnt.
+
+\begin{table}[ht]
+\centering\small
+\caption{Các nguồn dữ liệu của luận văn}
+\label{tab:sources}
+\begin{tabularx}{\textwidth}{@{}p{3.3cm}p{1.9cm}p{2.5cm}X@{}}
+\toprule
+Nhóm dữ liệu & Tần suất & Nguồn & Nội dung \\
+\midrule
+Giá và khối lượng & Ngày & FireAnt & Giá đóng cửa, khối lượng và giá trị giao dịch của từng mã. \\
+Báo cáo tài chính & Quý & FireAnt & Bảng cân đối kế toán, báo cáo kết quả kinh doanh và \emph{ngày công bố} báo cáo quý. \\
+Hệ số định giá & Ngày & Bloomberg & P/E và P/B theo ngày của từng mã. \\
+Vốn hóa thị trường & 6 tháng & Bloomberg & Vốn hóa tại cuối tháng 6 và cuối tháng 12 hằng năm, dùng để xác định nhóm vốn hóa vừa và lớn. \\
+Vĩ mô & Ngày/tháng & Bloomberg & Lạm phát (CPI so với cùng kỳ, theo tháng), lợi suất trái phiếu Chính phủ, lãi suất liên ngân hàng qua đêm, tỷ giá USD/VND, chỉ số VN-Index. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Tập cổ phiếu và điều kiện đủ điều kiện đầu tư}
+\label{sec:universe}
+
+Tập cổ phiếu ban đầu gồm các mã từng có vốn hóa trên 5.000 tỷ đồng tại ít nhất một mốc xét trong giai đoạn 2015--2025. Sau khi loại hai chứng chỉ quỹ ETF và chín mã không còn dữ liệu giao dịch (do hủy niêm yết hoặc sáp nhập), tập dữ liệu còn $N=222$ mã, gồm cổ phiếu niêm yết trên HOSE, HNX và một số cổ phiếu vốn hóa lớn đăng ký giao dịch trên UPCoM. Việc loại các mã đã hủy niêm yết tạo ra thiên lệch kẻ sống sót (survivorship bias) \cite{brown1992}; hạn chế này được thảo luận ở Mục~\ref{sec:hanche}.
+
+Không phải mã nào cũng được phép đầu tư tại mọi thời điểm. Tại mỗi phiên $s$, cổ phiếu $i$ được gắn nhãn đủ điều kiện $m_i(s)=1$ nếu thỏa mãn đồng thời:
+\begin{itemize}
+  \item \textit{Điều kiện vốn hóa:} tại mốc xét gần nhất trước hoặc bằng $s$ (cuối tháng 6 hoặc cuối tháng 12), vốn hóa của $i$ lớn hơn 5.000 tỷ đồng. Kết quả của mỗi lần xét có hiệu lực đến mốc xét kế tiếp.
+  \item \textit{Điều kiện lịch sử giao dịch:} $i$ đã có lợi suất từ ít nhất 126 phiên trước (khoảng sáu tháng), nhằm bảo đảm đủ dữ liệu cho các chỉ báo và tránh giai đoạn biến động bất thường ngay sau khi lên sàn.
+\end{itemize}
+Khi dựng ảnh chụp tại ngày quyết định $t$, mặt nạ $m_t$ lấy giá trị nhãn tại phiên cuối của cửa sổ và bổ sung một điều kiện về chất lượng dữ liệu: cổ phiếu bị loại nếu hơn 80\% số phiên trong cửa sổ không có dữ liệu. Cả ba điều kiện chỉ dùng thông tin có trước $t$.
+
+Hình~\ref{fig:eligible} cho thấy số mã đủ điều kiện tăng từ 35 mã (giữa năm 2016) lên 179 mã (năm 2025), phản ánh sự mở rộng của thị trường: trung bình 40 mã trong năm 2016, 89 mã năm 2019, 127 mã năm 2021 và 170 mã năm 2025. Số mã giảm trong năm 2023 (trung bình 131 mã) do vốn hóa của nhiều doanh nghiệp tụt xuống dưới ngưỡng sau đợt suy giảm năm 2022. Vì số nút thay đổi theo thời gian, mọi thành phần của mô hình đều được thiết kế để không phụ thuộc vào $N_t$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.88\textwidth]{eligible_universe.pdf}
+\caption{Số cổ phiếu đủ điều kiện đầu tư tại mỗi ngày quyết định (tần suất tháng). Hai vùng nền xám lần lượt là giai đoạn kiểm định (2023) và kiểm tra (2024--2025).}
+\label{fig:eligible}
+\end{figure}
+
+\subsection{Bộ đặc trưng}
+\label{sec:features}
+
+Mỗi cổ phiếu tại mỗi phiên được mô tả bằng $F=19$ đặc trưng thuộc ba nhóm (Bảng~\ref{tab:features}).
+
+\begin{table}[ht]
+\centering\small
+\caption{Bộ 19 đặc trưng đầu vào}
+\label{tab:features}
+\begin{tabularx}{\textwidth}{@{}p{2.2cm}p{3.3cm}X@{}}
+\toprule
+Nhóm & Đặc trưng & Định nghĩa \\
+\midrule
+\multirow{9}{2.2cm}{Giá và kỹ thuật (9)}
+ & \texttt{log\_return} & Lợi suất logarit theo ngày, công thức~\eqref{eq:logret} \\
+ & \texttt{log\_volume} & Thay đổi logarit của khối lượng: $\ln(V_s/V_{s-1})$ \\
+ & \texttt{volatility\_20d/60d} & Độ lệch chuẩn của lợi suất trong 20 và 60 phiên, quy năm ($\times\sqrt{252}$) \\
+ & \texttt{rsi\_14} & Chỉ số sức mạnh tương đối 14 phiên \cite{wilder1978} \\
+ & \texttt{momentum\_20d/60d} & $\ln(P_s/P_{s-20})$ và $\ln(P_s/P_{s-60})$ \\
+ & \texttt{ma\_ratio} & Tỷ số trung bình động 20 phiên trên 50 phiên \\
+ & \texttt{log\_amihud\_20d} & Logarit của độ kém thanh khoản Amihud \cite{amihud2002}: trung bình 20 phiên của $|R_s|/\text{GTGD}_s$ \\
+\midrule
+\multirow{5}{2.2cm}{Tài chính doanh nghiệp (5)}
+ & \texttt{PE\_RATIO} & Hệ số giá trên thu nhập \\
+ & \texttt{PX\_TO\_BOOK\_RATIO} & Hệ số giá trên giá trị sổ sách \\
+ & \texttt{Net income growth} & Tăng trưởng lợi nhuận sau thuế lũy kế bốn quý so với cùng kỳ năm trước \\
+ & \texttt{ROE} & Lợi nhuận sau thuế lũy kế bốn quý chia cho vốn chủ sở hữu \\
+ & \texttt{A/E} & Đòn bẩy tài chính: tổng tài sản chia cho vốn chủ sở hữu \\
+\midrule
+\multirow{5}{2.2cm}{Vĩ mô (5)}
+ & \texttt{inflation} & Lạm phát CPI so với cùng kỳ \\
+ & \texttt{bond\_yield} & Lợi suất trái phiếu Chính phủ \\
+ & \texttt{interbank\_rate} & Lãi suất liên ngân hàng qua đêm \\
+ & \texttt{vnindex\_return} & Lợi suất hằng ngày của VN-Index \\
+ & \texttt{usdvnd\_fx\_rate} & Tỷ giá giữa đồng Việt Nam và đô la Mỹ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textit{Nhóm giá và kỹ thuật} mô tả xu hướng, rủi ro và thanh khoản gần đây của từng mã. Động lượng 20 và 60 phiên phản ánh hiệu ứng động lượng đã được ghi nhận rộng rãi \cite{jegadeesh1993}; hai thước đo biến động đại diện cho rủi ro riêng; độ kém thanh khoản Amihud đo mức biến động giá trên một đơn vị giá trị giao dịch và đặc biệt có ý nghĩa ở thị trường có thanh khoản phân hóa.
+
+\textit{Nhóm tài chính doanh nghiệp} mô tả định giá, khả năng sinh lời, tăng trưởng và cơ cấu vốn. Các chỉ số tính từ báo cáo tài chính quý chỉ thay đổi khi có báo cáo mới.
+
+\textit{Nhóm vĩ mô} mô tả môi trường chung. Các biến này có cùng giá trị cho mọi cổ phiếu trong một phiên; chúng không giúp phân biệt các mã với nhau tại một thời điểm nhưng cho mô hình biết bối cảnh thị trường.
+
+\subsection{Chia dữ liệu}
+
+Trục thời gian được chia theo tỷ lệ 70\% -- 10\% -- 20\% số ngày lịch, cho ba giai đoạn liền nhau (Bảng~\ref{tab:split}). Ngày quyết định là phiên giao dịch đầu tiên của mỗi tháng (thiết lập chính) hoặc mỗi tuần (thiết lập bổ sung), tính từ khi đã có đủ 60 phiên lịch sử. Số bước quyết định dùng được ít hơn số ngày quyết định một đơn vị, vì ngày quyết định cuối cùng của mỗi tập không có kỳ nắm giữ tương ứng.
+
+\begin{table}[ht]
+\centering\small
+\caption{Chia dữ liệu theo thời gian và số ngày quyết định ở hai tần suất tái cân bằng}
+\label{tab:split}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Số ngày quyết định} & Số mã đủ điều kiện \\
+\cmidrule(lr){3-4}
+Tập & Giai đoạn & Tháng & Tuần & (trung bình) \\
+\midrule
+Huấn luyện & 04/2016 -- 12/2022 & 80 & 349 & 94 \\
+Kiểm định & 01/2023 -- 12/2023 & 12 & 52 & 131 \\
+Kiểm tra & 01/2024 -- 12/2025 & 24 & 104 & 164 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Cần nhấn mạnh quy mô của bài toán dưới góc nhìn học tăng cường: với tái cân bằng theo tháng, toàn bộ ``kinh nghiệm'' của tác tử trong tập huấn luyện chỉ gồm 79 bước quyết định, tập kiểm định có 11 bước và tập kiểm tra có 23 bước. Đây là lượng dữ liệu rất nhỏ so với các bài toán điều khiển mà PPO thường được áp dụng, và là bối cảnh cần ghi nhớ khi diễn giải kết quả ở Chương~\ref{ch:thucnghiem}.
+
+\subsection{Giao thức đánh giá}
+
+Mọi chiến lược được đánh giá bằng cùng một quy trình kiểm thử ngược trên tập kiểm tra từ tháng 01/2024 đến tháng 12/2025. Tại mỗi ngày quyết định $t$ (phiên giao dịch đầu tiên của tháng), chiến lược chọn véc-tơ tỷ trọng chỉ dựa trên dữ liệu trước $t$; danh mục được nắm giữ đến ngày quyết định kế tiếp; lợi suất ròng được tính theo công thức~\eqref{eq:netret} với phí 10 điểm cơ bản trên giá trị luân chuyển. Tập kiểm tra gồm 23 kỳ nắm giữ. Từ chuỗi lợi suất ròng, luận văn tính các chỉ số ở Mục~\ref{sec:metrics}: tỷ số Sharpe quy năm, lợi suất tích lũy, độ biến động quy năm, mức sụt giảm tối đa (MDD), tỷ số Calmar và mức luân chuyển trung bình mỗi kỳ.
+
+Với mô hình học tăng cường, mỗi cấu hình được huấn luyện độc lập với nhiều hạt giống ngẫu nhiên; hạt giống quyết định cả giá trị khởi tạo của mạng lẫn các hành động được lấy mẫu trong pha thu thập. Kết quả được báo cáo dưới dạng trung bình $\pm$ độ lệch chuẩn mẫu trên các hạt giống. Mỗi lần huấn luyện gồm $N_{\mathrm{iter}}=12$ vòng lặp PPO, tức 48 bước cập nhật gradient; mô hình được chọn là mô hình có tỷ số Sharpe kiểm định cao nhất trong 12 vòng. Các siêu tham số khác theo Bảng~\ref{tab:hyper} và được giữ cố định cho mọi cấu hình.
+
+Giai đoạn kiểm tra có một đặc điểm cần ghi nhớ khi đọc kết quả. VN-Index tăng 50,4\%, nhưng mức tăng tập trung vào một số ít cổ phiếu vốn hóa rất lớn: trong 147 cổ phiếu đủ điều kiện tại đầu giai đoạn, cổ phiếu trung vị chỉ tăng 9,4\%, có 40\% số cổ phiếu giảm giá và chỉ 25\% số cổ phiếu tăng nhiều hơn chỉ số. Một danh mục bị giới hạn 10\% mỗi mã không thể tái tạo mức tập trung của chỉ số, nên VN-Index là một mốc so sánh đặc biệt khó vượt trong giai đoạn này đối với mọi chiến lược đa dạng hóa.
+
+\subsection{Các chiến lược đối chứng}
+\label{sec:baselines}
+
+Luận văn so sánh mô hình đề xuất với ba nhóm đối chứng.
+
+\textit{Nhóm 1 -- chiến lược thụ động và truyền thống:}
+\begin{itemize}
+  \item \textbf{Phân bổ đều (1/N):} chia đều vốn cho mọi cổ phiếu đủ điều kiện tại mỗi ngày quyết định. Đây là mốc so sánh quan trọng nhất vì nó dùng đúng tập cổ phiếu và đúng dữ liệu giá của mô hình, chỉ khác ở chỗ không lựa chọn.
+  \item \textbf{VN-Index:} mua và nắm giữ chỉ số, không chịu phí. Chỉ số được tính theo tỷ trọng vốn hóa nên không chịu giới hạn 10\% mỗi mã, và chỉ gồm cổ phiếu niêm yết trên HOSE.
+  \item \textbf{Phương sai nhỏ nhất} và \textbf{trung bình--phương sai (danh mục tiếp tuyến)} của Markowitz: lợi suất kỳ vọng là trung bình mẫu và ma trận hiệp phương sai là ước lượng co rút Ledoit--Wolf~\eqref{eq:lw}, cùng tính trên 250 phiên trước ngày quyết định; ràng buộc chỉ mua, trần 10\% mỗi mã. Hai chiến lược này cũng khai thác cấu trúc phụ thuộc dài hạn giữa các cổ phiếu, nhưng theo cách tuyến tính truyền thống.
+  \item \textbf{Động lượng top-20:} chia đều vốn cho 20 mã đủ điều kiện có động lượng 60 phiên cao nhất.
+\end{itemize}
+
+\textit{Nhóm 2 -- đối chứng ``không có kỹ năng'':} Một mô hình chọn 20 mã trong khoảng 160 mã luôn cho một kết quả nào đó; câu hỏi là kết quả ấy có khác với việc chọn ngẫu nhiên hay không. Luận văn dùng hai đối chứng:
+\begin{itemize}
+  \item \textbf{Danh mục 20 mã ngẫu nhiên:} 1.000 danh mục, mỗi danh mục chia đều vốn cho 20 mã đủ điều kiện được chọn ngẫu nhiên. Ở biến thể ``giữ nguyên'', 20 mã được chọn một lần và chỉ thay khi một mã không còn đủ điều kiện; ở biến thể ``đổi mỗi kỳ'', 20 mã được chọn lại hoàn toàn tại mỗi ngày quyết định. Hai biến thể kẹp hai đầu mức luân chuyển có thể có của một chiến lược chọn 20 mã.
+  \item \textbf{Mạng chưa huấn luyện:} 30 bộ tham số của mô hình được khởi tạo ngẫu nhiên và dùng ngay để ra quyết định trên tập kiểm tra, không qua bước huấn luyện nào. Đối chứng này tách đóng góp của \emph{kiến trúc và cấu trúc đồ thị} khỏi đóng góp của \emph{quá trình huấn luyện PPO}.
+\end{itemize}
+
+\textit{Nhóm 3 -- các biến thể của mô hình (phép loại bỏ thành phần):}
+\begin{itemize}
+  \item \textbf{Đồ thị ngắn hạn:} thay cửa sổ ước lượng tương quan 250 phiên bằng 60 phiên -- phép so sánh trực tiếp giữa quan hệ tương quan dài hạn và ngắn hạn.
+  \item \textbf{Không đồ thị:} chỉ giữ khuyên trong ma trận kề, nên mỗi cổ phiếu không nhận thông tin từ cổ phiếu khác.
+  \item \textbf{GCN thay cho GAT:} trọng số gộp cố định theo độ lớn tương quan thay cho trọng số chú ý học được.
+  \item \textbf{LSTM thay cho Transformer} ở bộ mã hóa thời gian.
+  \item \textbf{LSTM thuần} và \textbf{GRU thuần:} bộ mã hóa hồi quy không dùng đồ thị, với cùng tác tử PPO -- đại diện cho các mô hình học sâu chuỗi thời gian đơn lẻ.
+\end{itemize}
+Mọi biến thể trong nhóm này đều được huấn luyện với cùng 10 hạt giống (1--10) như mô hình đề xuất, để chênh lệch giữa các biến thể không bị lẫn với chênh lệch về số lần chạy.
+
+\section{Kết quả tổng thể}
+\label{sec:overall}
+
+Bảng~\ref{tab:overall} trình bày kết quả trên tập kiểm tra và Hình~\ref{fig:equity} trình bày đường lợi suất tích lũy.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Kết quả trên tập kiểm tra 01/2024--12/2025 (tái cân bằng theo tháng, 23 kỳ). Với mô hình học: trung bình $\pm$ độ lệch chuẩn trên các hạt giống. Với danh mục ngẫu nhiên: trung vị [phân vị 5\%; phân vị 95\%]. Luân chuyển: $\lVert w_t-w_{t-1}\rVert_1$ trung bình mỗi kỳ.}
+\label{tab:overall}
+\begin{adjustbox}{max width=\textwidth}\input{tables/overall}\end{adjustbox}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{equity_monthly.pdf}
+\caption{Lợi suất tích lũy trên tập kiểm tra. Các đường mảnh màu lam là từng hạt giống của mô hình đề xuất; đường đậm là trung bình của chúng.}
+\label{fig:equity}
+\end{figure}
+
+Có thể rút ra các nhận xét sau.
+
+\textit{Mô hình đề xuất vận hành đúng và cho kết quả tốt hơn hai mốc ``không lựa chọn''.} Trên cả 10 hạt giống, mô hình với đồ thị tương quan dài hạn đạt tỷ số Sharpe từ 1,05 đến 1,73 (trung bình $1{,}25\pm0{,}19$) và lợi suất tích lũy từ 30,9\% đến 57,5\% (trung bình 42,2\%), cao hơn danh mục phân bổ đều (Sharpe 0,90; lợi suất 28,0\%) và cao hơn trung vị của danh mục 20 mã ngẫu nhiên (Sharpe 0,82). Mức sụt giảm tối đa trung bình là $-7{,}7\%$, thấp hơn phân bổ đều ($-8{,}9\%$) nhưng lớn hơn VN-Index ($-5{,}9\%$); tỷ số Calmar trung bình 2,84, gần gấp đôi phân bổ đều.
+
+\textit{Mô hình chưa vượt các mốc so sánh mạnh nhất.} Tỷ số Sharpe trung bình của mô hình thấp hơn VN-Index (1,45) và danh mục trung bình--phương sai với hiệp phương sai co rút (1,56); lợi suất tích lũy cũng thấp hơn hai mốc này (cùng 50,4\%) và thấp hơn chiến lược động lượng (69,0\%, nhưng với độ biến động 23\% và mức sụt giảm gần gấp đôi). Như đã nêu, giai đoạn kiểm tra đặc biệt thuận lợi cho chỉ số tính theo vốn hóa và cho các chiến lược bám theo nhóm cổ phiếu dẫn dắt. Đáng chú ý, danh mục trung bình--phương sai -- cũng khai thác cấu trúc hiệp phương sai ước lượng trên 250 phiên -- là chiến lược đa dạng hóa tốt nhất trong bảng; điều này một lần nữa cho thấy thông tin phụ thuộc dài hạn giữa các cổ phiếu là có giá trị trên thị trường Việt Nam.
+
+\textit{Rủi ro của mô hình tương đương thị trường.} Độ biến động quy năm trung bình của mô hình là 16,0\%, tương đương phân bổ đều (15,8\%) và VN-Index (15,6\%), nhưng khác nhau đáng kể giữa các hạt giống (độ lệch chuẩn 3,7 điểm phần trăm). Trong kỳ nắm giữ tháng 4/2025, khi thị trường giảm mạnh, danh mục của mô hình giảm trung bình 5,6\%, so với 7,4\% của phân bổ đều và 5,9\% của VN-Index. Như vậy trên giai đoạn này, ưu thế của mô hình so với phân bổ đều chủ yếu nằm ở lợi suất, còn rủi ro ở mức tương đương thị trường.
+
+\textit{Chi phí giao dịch ở mức chấp nhận được.} Mức luân chuyển trung bình là 0,64 mỗi tháng, tức khoảng một phần ba danh mục được thay thế mỗi kỳ; với phí 10 điểm cơ bản, chi phí tương ứng khoảng 0,8\% mỗi năm. Mức này cao hơn danh mục trung bình--phương sai (0,49) nhưng chỉ bằng khoảng một nửa biến thể đồ thị ngắn hạn (1,15).
+
+\subsection{Độ tin cậy của kết quả}
+\label{sec:reliability}
+
+Kết quả tốt trên một giai đoạn kiểm tra chưa đủ để kết luận về một phương pháp. Mục này xem xét kết quả dưới ba góc độ: độ ổn định qua các hạt giống, vị trí so với danh mục ngẫu nhiên, và ý nghĩa thống kê.
+
+\subsubsection{Độ ổn định qua các hạt giống}
+
+Bảng~\ref{tab:perseed} trình bày kết quả của từng hạt giống. Cả 10 lần huấn luyện đều cho tỷ số Sharpe trên 1,05 -- cao hơn phân bổ đều -- và mức sụt giảm tối đa không quá 12,4\%; độ lệch chuẩn của tỷ số Sharpe giữa các hạt giống là 0,19. Để so sánh, biến thể dùng đồ thị ngắn hạn có tỷ số Sharpe dao động từ 0,37 đến 1,32 (độ lệch chuẩn 0,30), và 8 trong 10 hạt giống của nó thấp hơn phân bổ đều (0,90). Như vậy đồ thị dài hạn không chỉ cho kết quả trung bình cao hơn mà còn cho kết quả ổn định hơn -- một tính chất quan trọng về mặt khả thi, vì người dùng chỉ huấn luyện mô hình một số ít lần.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Kết quả của mô hình đề xuất theo từng hạt giống. KĐ: tập kiểm định; KT: tập kiểm tra; SE (Lo): sai số chuẩn của tỷ số Sharpe theo công thức~\eqref{eq:lo}; $t$ so với 1/N: thống kê $t$ của chênh lệch lợi suất hằng tháng so với phân bổ đều; phân vị ngẫu nhiên: tỷ lệ danh mục 20 mã ngẫu nhiên (giữ nguyên) có tỷ số Sharpe thấp hơn.}
+\label{tab:perseed}
+\begin{adjustbox}{max width=\textwidth}\input{tables/perseed}\end{adjustbox}
+\end{table}
+
+\subsubsection{So sánh với danh mục ngẫu nhiên}
+
+Hình~\ref{fig:random} đặt tỷ số Sharpe của từng hạt giống lên phân phối tỷ số Sharpe của 1.000 danh mục 20 mã ngẫu nhiên. Phân phối này rất rộng: khoảng 90\% trải từ 0,37 đến 1,38, nghĩa là chỉ riêng may rủi trong việc chọn 20 mã đã có thể tạo ra tỷ số Sharpe cao hơn phân bổ đều tới 0,5. Cả 10 hạt giống của mô hình đều nằm ở nửa trên của phân phối, tại các phân vị từ 76\% đến 99,5\%. Điều này cho thấy một xu hướng nhất quán, nhưng \emph{không} thể suy ra mức ý nghĩa thống kê bằng cách nhân xác suất của từng hạt giống như thể chúng độc lập: các hạt giống dùng chung dữ liệu huấn luyện, chung đồ thị và chung giai đoạn kiểm tra, và trung bình hai hạt giống trùng nhau 36\% số mã (Mục~\ref{sec:policy-behaviour}). Mức ý nghĩa được đánh giá riêng bằng bootstrap khối dừng ở Mục~\ref{sec:robust2}. Tuy nhiên, chỉ có một hạt giống vượt phân vị 95\%, nên từng lần huấn luyện riêng lẻ chưa đủ mạnh để tự nó bác bỏ giả thuyết ngẫu nhiên.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{random_portfolios.pdf}
+\caption{Tỷ số Sharpe của mô hình đề xuất (mỗi vạch là một hạt giống) so với phân phối của 1.000 danh mục 20 mã ngẫu nhiên giữ nguyên.}
+\label{fig:random}
+\end{figure}
+
+\subsubsection{Ý nghĩa thống kê}
+
+Với 23 quan sát hằng tháng, sai số chuẩn của tỷ số Sharpe theo công thức~\eqref{eq:lo} vào khoảng 0,75 cho mọi chiến lược trong Bảng~\ref{tab:overall}. Chênh lệch tỷ số Sharpe giữa mô hình và phân bổ đều (0,35) hay giữa mô hình và VN-Index ($-0{,}20$) đều nhỏ hơn một sai số chuẩn. Thống kê $t$ của chênh lệch lợi suất hằng tháng so với phân bổ đều nằm trong khoảng 0,07 đến 1,39 tùy hạt giống (Bảng~\ref{tab:perseed}), dưới ngưỡng ý nghĩa thông thường; mô hình có lợi suất cao hơn phân bổ đều trong 10 đến 15 trên 23 tháng.
+
+Hai kết luận cần được phân biệt rõ. Một mặt, sự khác biệt giữa các \emph{cấu hình mô hình} trên cùng một giai đoạn kiểm tra có thể được đánh giá qua độ biến động giữa các hạt giống: chênh lệch tỷ số Sharpe giữa đồ thị dài hạn và đồ thị ngắn hạn ($1{,}25$ so với $0{,}79$, mỗi cấu hình 10 hạt giống) lớn gấp khoảng 4 lần sai số chuẩn của chênh lệch đó, nên có thể tin rằng trên giai đoạn này đồ thị dài hạn cho kết quả tốt hơn. Mặt khác, câu hỏi liệu mô hình có lợi thế \emph{bền vững trong tương lai} so với phân bổ đều hay VN-Index thì hai năm dữ liệu chưa trả lời được: mọi chênh lệch đều nằm trong phạm vi sai số của thước đo. Kiểm định cuốn chiếu ở Mục~\ref{sec:walkforward} mở rộng giai đoạn đánh giá lên 71 tháng để trả lời câu hỏi này đầy đủ hơn. Luận văn vì vậy chỉ khẳng định tính khả thi, không khẳng định tính vượt trội.
+
+\subsection{Kiểm định cuốn chiếu trên giai đoạn 2020--2025}
+\label{sec:walkforward}
+
+Mọi kết quả ở các mục trước dựa trên một lần chia dữ liệu duy nhất, với tập kiểm tra hai năm. Hai năm là quá ngắn để phân biệt kỹ năng với may rủi (Mục~\ref{sec:reliability}), và một giai đoạn kiểm tra duy nhất có thể tình cờ thuận lợi cho phương pháp. Mục này đánh giá lại mô hình bằng quy trình \emph{kiểm định cuốn chiếu} (walk-forward), vốn là cách đánh giá chuẩn cho các chiến lược đầu tư.
+
+\subsubsection{Thiết kế}
+
+Với mỗi năm $Y$ từ 2020 đến 2025, mô hình được huấn luyện lại từ đầu trên các ngày quyết định đến hết năm $Y-2$, chọn mô hình theo tỷ số Sharpe trên năm $Y-1$, rồi được dùng để ra quyết định trong suốt năm $Y$. Như vậy mọi quyết định trong năm $Y$ chỉ dựa vào dữ liệu trước năm $Y$, và tập huấn luyện lớn dần theo thời gian (từ 31 ngày quyết định cho năm 2020 đến 91 ngày cho năm 2025). Ghép sáu năm kiểm tra liên tiếp cho một chuỗi lợi suất ngoài mẫu gồm 71 tháng, từ 01/2020 đến 12/2025, bao trùm nhiều trạng thái thị trường khác nhau: cú sốc COVID-19 đầu năm 2020, giai đoạn tăng mạnh năm 2021, giai đoạn suy giảm sâu năm 2022 và giai đoạn phục hồi 2023--2025.
+
+Hai cấu hình được đánh giá là mô hình với đồ thị dài hạn (250 phiên) và với đồ thị ngắn hạn (60 phiên), mỗi cấu hình 8 hạt giống, tổng cộng $2\times6\times8=96$ lần huấn luyện. Mọi siêu tham số giữ nguyên như Bảng~\ref{tab:hyper}; không có tham số nào được điều chỉnh sau khi xem kết quả. Các chiến lược đối chứng và 30 mạng chưa huấn luyện được tính trên đúng 71 tháng này.
+
+\subsubsection{Kết quả}
+
+Bảng~\ref{tab:wftotal} trình bày kết quả trên toàn bộ 71 tháng, Bảng~\ref{tab:wfyear} trình bày tỷ số Sharpe theo từng năm và Hình~\ref{fig:wf} trình bày đường lợi suất tích lũy.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Kiểm định cuốn chiếu: kết quả ngoài mẫu trên 71 tháng, 01/2020--12/2025. Mô hình: trung bình $\pm$ độ lệch chuẩn trên 8 hạt giống; mạng chưa huấn luyện: 30 hạt giống.}
+\label{tab:wftotal}
+\begin{adjustbox}{max width=\textwidth}\input{tables/wf_total}\end{adjustbox}
+\end{table}
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Kiểm định cuốn chiếu: tỷ số Sharpe quy năm theo từng năm kiểm tra (trung bình trên các hạt giống). Cột cuối tính trên cả chuỗi 71 tháng.}
+\label{tab:wfyear}
+\begin{adjustbox}{max width=\textwidth}\input{tables/wf_sharpe}\end{adjustbox}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{equity_walkforward.pdf}
+\caption{Lợi suất tích lũy ngoài mẫu của kiểm định cuốn chiếu, 01/2020--12/2025. Dải màu lam: khoảng từ hạt giống thấp nhất đến cao nhất của mô hình với đồ thị dài hạn. Vạch dọc: thời điểm mô hình được huấn luyện lại.}
+\label{fig:wf}
+\end{figure}
+
+\textit{Mô hình duy trì được kết quả ở mức khiêm tốn trên giai đoạn dài hơn.} Trên 71 tháng, mô hình với đồ thị dài hạn đạt tỷ số Sharpe $0{,}63\pm0{,}19$ và lợi suất tích lũy trung bình 91,6\% (tăng trưởng kép 11,2\%/năm), so với 0,55 và 82,7\% của phân bổ đều, 0,54 và 76,0\% của VN-Index, 0,49 và 51,5\% của danh mục trung bình--phương sai. Độ biến động (20,8\%) và mức sụt giảm tối đa ($-40{,}2\%$) thấp hơn phân bổ đều (23,7\%; $-43{,}6\%$) nhưng mức sụt giảm vẫn lớn hơn VN-Index ($-32{,}2\%$), và tỷ số Calmar (0,30) tương đương VN-Index (0,31). Tỷ số Sharpe trung bình của mô hình cao nhất trong các chiến lược được so sánh, nhưng chỉ cao hơn một chút so với trung vị của danh mục 20 mã ngẫu nhiên (0,61). Kết quả phân tán đáng kể giữa các hạt giống: sáu trong tám hạt giống vượt phân bổ đều, hai hạt giống (0,81 và 0,89) vượt phân vị 95\% của danh mục ngẫu nhiên (0,77), nhưng một hạt giống (0,28) nằm dưới phân vị 5\% (0,44). Danh mục lấy trung bình tỷ trọng của 8 hạt giống đạt tỷ số Sharpe 0,69. So với kết quả 3 hạt giống đầu tiên ($0{,}76\pm0{,}15$), bổ sung thêm 5 hạt giống làm trung bình giảm, cho thấy ước lượng với ít hạt giống có thể lạc quan.
+
+Cần lưu ý rằng tỷ số Sharpe của mọi chiến lược trên 2020--2025 thấp hơn nhiều so với trên 2024--2025, vì giai đoạn này chứa năm 2022 với mức giảm trên 30\%. Thứ hạng giữa các chiến lược cũng khác: VN-Index và danh mục trung bình--phương sai, vốn là hai mốc mạnh nhất trên 2024--2025, không còn vượt trội trên giai đoạn dài hơn. Điều này minh họa nhận định ở Mục~\ref{sec:reliability} rằng kết quả trên một giai đoạn kiểm tra hai năm phụ thuộc nhiều vào giai đoạn đó.
+
+\textit{Kết quả theo từng năm.} Bảng~\ref{tab:wfyear} cho thấy mô hình có tỷ số Sharpe cao hơn phân bổ đều trong hai năm (2020, 2024) và thấp hơn trong ba năm (2021, 2023, 2025). Năm 2022 cần được đọc cẩn thận: tỷ số Sharpe của mô hình ($-2{,}59$) âm hơn của phân bổ đều ($-1{,}97$), nhưng đó là do độ biến động của mô hình thấp hơn (khoảng 18\% so với khoảng 30\%); xét theo lợi suất, mô hình giảm trung bình 35,9\% trong khi phân bổ đều giảm 41,0\%. Khi lợi suất âm, độ biến động thấp làm tỷ số Sharpe âm hơn, nên tỷ số Sharpe theo năm không phải là thước đo phù hợp cho năm thị trường giảm. Mô hình không vượt trội ở mọi năm; lợi thế nhỏ trên toàn giai đoạn đến chủ yếu từ việc giảm thiệt hại trong năm 2022 và kết quả tốt hơn trong 2020 và 2024.
+
+\textit{Đồ thị dài hạn tốt hơn đồ thị ngắn hạn một cách nhất quán.} Trên 71 tháng, đồ thị ngắn hạn cho tỷ số Sharpe $0{,}43\pm0{,}17$ và lợi suất 50,9\%, thấp hơn đồ thị dài hạn ở bảy trong tám hạt giống (so sánh theo cặp cùng hạt giống). Chênh lệch trung bình là 0,20, lớn gấp khoảng ba lần sai số chuẩn của nó (0,065). Theo năm, đồ thị dài hạn có tỷ số Sharpe cao hơn trong bốn năm (2020, 2023, 2024, 2025), xấp xỉ trong năm 2021 và giảm ít hơn trong năm 2022 ($-35{,}9\%$ so với $-37{,}4\%$). Mức luân chuyển của đồ thị dài hạn cũng thấp hơn (0,69 so với 1,10 mỗi tháng). Như vậy kết luận chính của Mục~\ref{sec:graph-role} -- quan hệ tương quan dài hạn là cấu trúc đồ thị phù hợp hơn -- không chỉ đúng trên giai đoạn 2024--2025 mà còn đúng trên một giai đoạn dài gấp ba lần với nhiều trạng thái thị trường khác nhau.
+
+\textit{Huấn luyện có đóng góp rõ hơn trong kiểm định cuốn chiếu.} Khác với giai đoạn 2024--2025 (Mục~\ref{sec:training-analysis}), trên 71 tháng mô hình đã huấn luyện cao hơn mạng chưa huấn luyện: $0{,}63\pm0{,}19$ so với $0{,}48\pm0{,}14$ với đồ thị dài hạn, và $0{,}43\pm0{,}17$ so với $0{,}33\pm0{,}19$ với đồ thị ngắn hạn. Với đồ thị dài hạn, chênh lệch 0,15 lớn gấp khoảng hai lần sai số chuẩn của nó (0,07); sáu trong tám hạt giống đã huấn luyện cao hơn trung bình của 30 mạng chưa huấn luyện, và mạng chưa huấn luyện có mức sụt giảm tối đa lớn hơn ($-45{,}1\%$ so với $-40{,}2\%$). Một cách giải thích hợp lý là ở kiểm định cuốn chiếu, mô hình được huấn luyện lại hằng năm trên dữ liệu gần nhất và được chọn theo năm liền trước, nên quá trình huấn luyện có cơ hội thích nghi với thay đổi của thị trường. Đây là bằng chứng rõ nhất trong luận văn rằng quá trình học tăng cường có đóng góp riêng ngoài kiến trúc và đồ thị. Tuy nhiên, với 8 hạt giống, chênh lệch này nhỏ hơn so với ước lượng ban đầu từ 3 hạt giống (0,28) và chỉ ở mức ranh giới của ý nghĩa thống kê, nên cần được xem là dấu hiệu chứ chưa phải kết luận chắc chắn.
+
+\textit{Ý nghĩa thống kê.} Với 71 quan sát hằng tháng, sai số chuẩn của tỷ số Sharpe theo công thức~\eqref{eq:lo} vào khoảng 0,42 -- nhỏ hơn gần một nửa so với giai đoạn hai năm nhưng vẫn lớn hơn nhiều so với chênh lệch 0,08 giữa mô hình và phân bổ đều. Thống kê $t$ của chênh lệch lợi suất hằng tháng so với phân bổ đều dao động từ $-0{,}89$ đến 1,02 ở tám hạt giống, không hạt giống nào vượt ngưỡng 2. Như vậy lợi thế của mô hình so với phân bổ đều vẫn chưa có ý nghĩa thống kê, và luận văn giữ nguyên kết luận ở mức khả thi. Các so sánh \emph{giữa các cấu hình} (đồ thị dài hạn so với ngắn hạn, đã huấn luyện so với chưa huấn luyện) thì đáng tin cậy hơn, vì chúng được lặp lại qua nhiều hạt giống và nhiều năm.
+
+\section{Phân tích loại bỏ thành phần}
+\label{sec:ablation-all}
+
+Mục này lần lượt xem xét vai trò của đồ thị tương quan dài hạn, của từng thành phần kiến trúc, của bước học tăng cường so với các phương án không dùng học tăng cường, và của quá trình huấn luyện (đường cong học, số tham số, đối chứng xáo trộn).
+
+\subsection{Vai trò của đồ thị tương quan dài hạn}
+\label{sec:graph-role}
+
+Kết quả đáng chú ý nhất của luận văn là ảnh hưởng của cấu trúc đồ thị. Bảng~\ref{tab:overall} cho thấy một hiện tượng nhất quán ở cả mô hình đã huấn luyện lẫn mạng chưa huấn luyện:
+\begin{itemize}
+  \item Với mô hình đã huấn luyện, thay đồ thị ngắn hạn bằng đồ thị dài hạn nâng tỷ số Sharpe trung bình từ 0,79 lên 1,25, nâng lợi suất tích lũy từ 22,8\% lên 42,2\%, giảm mức sụt giảm tối đa từ $-10{,}1\%$ xuống $-7{,}7\%$ và giảm gần một nửa mức luân chuyển (1,15 xuống 0,64).
+  \item Với 30 mạng chưa huấn luyện, cùng một phép thay thế nâng tỷ số Sharpe trung bình từ $0{,}88\pm0{,}36$ lên $1{,}27\pm0{,}36$; chênh lệch này lớn gấp hơn bốn lần sai số chuẩn của nó.
+\end{itemize}
+Nói cách khác, chỉ riêng việc đưa đồ thị tương quan dài hạn vào kiến trúc -- trước khi có bất kỳ bước học nào -- đã làm thay đổi một cách có hệ thống những cổ phiếu được chọn, theo hướng có lợi. Đồ thị đóng vai trò một \emph{thiên kiến quy nạp}: nó quy định cổ phiếu nào chia sẻ thông tin với cổ phiếu nào, và do đó quy định những cổ phiếu nào có biểu diễn khác biệt với số đông.
+
+Để hiểu cơ chế, Bảng~\ref{tab:picks} mô tả đặc điểm của các cổ phiếu được chọn, đo bằng phân vị trong tập cổ phiếu đủ điều kiện cùng ngày. Các cổ phiếu được mô hình chọn có bậc trên đồ thị dài hạn ở phân vị trung bình 0,22: trung bình mỗi mã được chọn chỉ nối với 17 mã khác, trong khi một cổ phiếu đủ điều kiện điển hình nối với 59 mã. Mô hình vì vậy nghiêng mạnh về các cổ phiếu \emph{ít liên kết với phần còn lại của thị trường} -- chính là nhóm ``ít liên kết'' ở Bảng~\ref{tab:groups}. Về mặt cơ chế, một nút có ít lân cận giữ được biểu diễn riêng của mình sau các tầng chú ý đồ thị, trong khi các nút thuộc cụm lớn bị kéo về biểu diễn trung bình của cụm; khi actor chấm điểm và chọn 20 mã có điểm cao nhất, các nút có biểu diễn khác biệt chiếm ưu thế.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Đặc điểm của các cổ phiếu được chọn trên tập kiểm tra}
+\label{tab:picks}
+\begin{adjustbox}{max width=\textwidth}\input{tables/picks}\end{adjustbox}
+\end{table}
+
+Về mặt tài chính, lựa chọn này có ý nghĩa rõ ràng: một danh mục gồm các cổ phiếu ít tương quan với thị trường và với nhau được đa dạng hóa tốt hơn, nên có độ biến động và mức sụt giảm thấp hơn. Bảng~\ref{tab:structural} kiểm chứng trực tiếp ý nghĩa của mức độ liên kết bằng các quy tắc chọn 20 mã không cần học. Danh mục gồm 20 mã \emph{liên kết nhiều nhất} trên đồ thị dài hạn có kết quả rất kém (Sharpe 0,16; mức sụt giảm $-26{,}9\%$; độ biến động 24,5\%), vì đó là các cổ phiếu cùng lên cùng xuống theo thị trường. Danh mục gồm 20 mã \emph{ít liên kết nhất} có độ biến động chỉ 8\% và mức sụt giảm $-6{,}4\%$, nhưng lợi suất thấp (10,2\%). Mô hình đề xuất cho kết quả tốt hơn cả hai quy tắc đơn giản này (Sharpe 1,25; lợi suất 42,2\%), tức nó không chỉ đơn thuần chọn các mã có bậc thấp nhất mà kết hợp thông tin cấu trúc với các đặc trưng khác của cổ phiếu.
+
+\begin{table}[ht]
+\centering\small
+\caption{Các quy tắc chọn 20 mã dựa trên cấu trúc đồ thị, không cần học (tập kiểm tra)}
+\label{tab:structural}
+\begin{adjustbox}{max width=\textwidth}\input{tables/structural}\end{adjustbox}
+\end{table}
+
+Bảng~\ref{tab:picks} cũng cho thấy một hệ quả cần thận trọng: các cổ phiếu được chọn có độ kém thanh khoản ở phân vị 0,67 và tỷ lệ phiên giá đứng yên ở phân vị 0,62 (trung bình 21\% số phiên trong 60 phiên gần nhất không đổi giá, so với 14\% của toàn bộ tập cổ phiếu). Cổ phiếu ít giao dịch thường ít tương quan với thị trường một phần vì giá của chúng phản ứng chậm; độ biến động đo được của chúng có thể thấp hơn rủi ro thực, và việc giao dịch 5\% giá trị danh mục ở các mã này trong một phiên là khó với danh mục quy mô lớn. Quy tắc ``ít liên kết nhất trong nhóm thanh khoản tốt'' ở Bảng~\ref{tab:structural} cho thấy lợi ích của tiêu chí liên kết thấp vẫn còn khi giới hạn ở nửa cổ phiếu thanh khoản tốt hơn (Sharpe 1,24; lợi suất 33,4\%), nên hiệu ứng không hoàn toàn do thanh khoản; ảnh hưởng của thanh khoản đến kết quả của chính mô hình được kiểm chứng trực tiếp ở Mục~\ref{sec:liquid}.
+
+\textit{Tách lợi ích của đồ thị dài hạn khỏi ảnh hưởng của thanh khoản.} Nếu đồ thị dài hạn chỉ tốt hơn vì đẩy danh mục sang cổ phiếu kém thanh khoản, thì các mã nó chọn phải kém thanh khoản hơn các mã do biến thể đồ thị ngắn hạn chọn. Thực tế không như vậy: tính trên 10 hạt giống, phân vị kém thanh khoản trung bình của các mã được nắm giữ là 0,67 với đồ thị dài hạn và 0,64 với đồ thị ngắn hạn -- gần như bằng nhau -- trong khi tỷ số Sharpe chênh nhau 0,46. Ưu thế của đồ thị dài hạn so với ngắn hạn cũng còn nguyên trên tập cổ phiếu thanh khoản tốt (0,80 so với 0,46; Mục~\ref{sec:liquid}). Vì vậy, kết luận chính của luận văn -- đồ thị dài hạn tốt hơn đồ thị ngắn hạn -- không phải là hệ quả của thanh khoản. Phép so sánh giữa có và không có đồ thị thì khác: các biến thể không dùng đồ thị chọn mã thanh khoản tốt hơn rõ rệt (phân vị 0,53 với Transformer, 0,57 với LSTM, so với 0,67 và 0,70 khi có đồ thị dài hạn). Một phần lợi ích về rủi ro của đồ thị so với không đồ thị (Mục~\ref{sec:ablation}) vì vậy có thể đến từ việc giá cổ phiếu kém thanh khoản phản ứng chậm, và cần được hiểu thận trọng hơn. Ảnh hưởng của chồng lấn cửa sổ ước lượng đến độ bền của đồ thị được xem xét ở Mục~\ref{sec:longterm-oos} và Mục~\ref{sec:persist-overlap}.
+
+\subsection{Phép loại bỏ thành phần}
+\label{sec:ablation}
+
+Bảng~\ref{tab:ablation} và Hình~\ref{fig:ablation} trình bày kết quả của các biến thể mô hình. Mọi biến thể có cùng 10 hạt giống. Độ lệch chuẩn giữa các hạt giống vào khoảng 0,2--0,45, nên sai số chuẩn của trung bình 10 hạt giống vào khoảng 0,06--0,14 và chỉ những chênh lệch lớn mới nên được diễn giải. Bên cạnh kiểm định Welch trên 10 giá trị Sharpe của mỗi cấu hình (phản ánh biến động do huấn luyện), mục này dùng bootstrap khối dừng trên chuỗi lợi suất trung bình các hạt giống như Mục~\ref{sec:robust2} (phản ánh biến động do mẫu thị trường); chỉ chênh lệch vượt qua cả hai mới được coi là vững.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Phép loại bỏ thành phần trên tập kiểm tra (trung bình $\pm$ độ lệch chuẩn trên các hạt giống)}
+\label{tab:ablation}
+\begin{adjustbox}{max width=\textwidth}\input{tables/ablation}\end{adjustbox}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.98\textwidth]{ablation_sharpe.pdf}
+\caption{Tỷ số Sharpe trên tập kiểm tra của từng lần huấn luyện theo cấu hình.}
+\label{fig:ablation}
+\end{figure}
+
+\textit{Đồ thị dài hạn so với đồ thị ngắn hạn.} Đây là khác biệt lớn nhất trong bảng và đã được phân tích ở Mục~\ref{sec:graph-role}: tỷ số Sharpe 1,25 so với 0,79; mức sụt giảm tối đa $-7{,}7\%$ so với $-10{,}1\%$; mức luân chuyển 0,64 so với 1,15. Mức luân chuyển gấp đôi của đồ thị ngắn hạn là hệ quả trực tiếp của việc cấu trúc đồ thị thay đổi nhanh (Hình~\ref{fig:persist}): khi tập lân cận của mỗi cổ phiếu đổi gần một nửa sau mỗi tháng, biểu diễn và thứ hạng của cổ phiếu cũng đổi theo.
+
+\textit{Có đồ thị dài hạn so với không có đồ thị.} Khi bỏ đồ thị, tỷ số Sharpe trung bình của mô hình Transformer giảm từ 1,25 xuống 0,89; tám trong mười hạt giống của mô hình đề xuất cao hơn hạt giống tương ứng không dùng đồ thị, và chênh lệch có ý nghĩa theo kiểm định Welch trên các hạt giống ($p = 0{,}005$). Theo bootstrap khối dừng, chênh lệch là 0,48 với khoảng tin cậy 95\% $[-0{,}06;\ 1{,}04]$ (tỷ lệ mẫu bootstrap không dương 4,3\%): gần ngưỡng nhưng chưa loại trừ được giá trị không. Khác biệt về \emph{rủi ro} rõ hơn: không có đồ thị, độ biến động quy năm tăng từ 16,0\% lên 21,6\% và mức sụt giảm tối đa từ $-7{,}7\%$ lên $-13{,}9\%$; tỷ số Calmar giảm từ 2,84 xuống 1,48. Hiện tượng tương tự xuất hiện với bộ mã hóa LSTM: LSTM + GAT trên đồ thị dài hạn đạt tỷ số Sharpe 1,31 với độ biến động 12,0\% và mức sụt giảm $-5{,}8\%$, trong khi LSTM thuần đạt 0,99 với độ biến động 17,0\% và mức sụt giảm $-10{,}4\%$ (tám trong mười hạt giống tốt hơn khi có đồ thị; bootstrap: chênh lệch 0,57, khoảng tin cậy $[-0{,}04;\ 1{,}19]$). Như vậy ở cả hai bộ mã hóa, đồ thị tương quan dài hạn làm giảm độ biến động khoảng 25--30\% và mức sụt giảm tối đa khoảng 45\%, đồng thời nâng tỷ số Sharpe trung bình khoảng 0,3--0,4. Đây là đóng góp nhất quán của đồ thị: danh mục được đa dạng hóa tốt hơn.
+
+\textit{GAT so với GCN.} Thay GAT bằng GCN trên cùng đồ thị dài hạn làm tỷ số Sharpe trung bình giảm từ 1,25 xuống 1,05 và mức sụt giảm tăng từ $-7{,}7\%$ lên $-8{,}6\%$; sáu trong mười hạt giống của GCN thấp hơn hạt giống thấp nhất của GAT, nhưng bốn hạt giống của GCN lại cao hơn hạt giống tương ứng của GAT. Chênh lệch không có ý nghĩa thống kê (Welch $p = 0{,}09$; bootstrap: 0,21, khoảng tin cậy $[-0{,}13;\ 0{,}60]$). Về mặt cơ chế, với GCN biểu diễn của mỗi nút là trung bình có trọng số cố định trên toàn bộ lân cận, nên trên một đồ thị có bậc trung bình vài chục, các nút trong cùng cụm dễ trở nên gần giống nhau; cơ chế chú ý của GAT cho phép mỗi nút giữ lại nhiều thông tin riêng hơn. Kết quả nghiêng về GAT, nhưng với dữ liệu hiện có chỉ là một ưu thế nhỏ.
+
+\textit{Transformer so với LSTM.} Trên đồ thị dài hạn, bộ mã hóa LSTM đạt tỷ số Sharpe $1{,}31\pm0{,}45$ và Transformer đạt $1{,}25\pm0{,}19$ trên 10 hạt giống. Vì đây là đối thủ trực tiếp của mô hình đề xuất, luận văn đưa LSTM + GAT qua đúng các bài kiểm tra mà mô hình đề xuất đã qua, với cùng hạt giống: giai đoạn kiểm tra 2024--2025 (10 hạt giống), kiểm định cuốn chiếu 2020--2025 (Mục~\ref{sec:walkforward}, 8 hạt giống) và tập cổ phiếu thanh khoản tốt (Mục~\ref{sec:liquid}, 10 hạt giống), ở cả phí 10 bps và phí theo thanh khoản (Mục~\ref{sec:rlimprove}). Kết quả ở Bảng~\ref{tab:encoder}.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Tỷ số Sharpe (trung bình $\pm$ độ lệch chuẩn qua các hạt giống) của hai bộ mã hóa thời gian trên đồ thị dài hạn qua ba bài kiểm tra, cùng hạt giống (10, 8 và 10 hạt giống), ở phí 10 điểm cơ bản và phí theo thanh khoản (TK)}
+\label{tab:encoder}
+\begin{adjustbox}{max width=\textwidth}\input{tables/encoder}\end{adjustbox}
+\end{table}
+
+Hai bộ mã hóa không phân biệt được. Chênh lệch tỷ số Sharpe trung bình ở phí 10 bps chỉ 0,02--0,06 trên cả ba bài kiểm tra; dưới phí theo thanh khoản, chênh lệch gần bằng không (1,12 so với 1,13; 0,54 so với 0,54; 0,69 so với 0,70), và LSTM tốt hơn ở 4/10, 4/8 và 5/10 hạt giống. Bootstrap khối dừng trên chuỗi lợi suất trung bình các hạt giống, dưới phí theo thanh khoản, cho chênh lệch LSTM $-$ Transformer là 0,15 $[-0{,}27;\ 0{,}55]$ trên 2024--2025, 0,00 $[-0{,}19;\ 0{,}18]$ trong cuốn chiếu và 0,04 $[-0{,}23;\ 0{,}44]$ trên tập thanh khoản: mọi khoảng tin cậy đều chứa không. Cả hai bộ mã hóa đều kém quy tắc bậc thấp trên tập thanh khoản như nhau. Khác biệt có hệ thống nằm ở hai chỗ khác: LSTM có mức sụt giảm tối đa thấp hơn một chút ở cả ba bài kiểm tra ($-5{,}8\%$ so với $-7{,}7\%$; $-36{,}8\%$ so với $-40{,}2\%$; $-12{,}9\%$ so với $-15{,}5\%$), nhưng mức luân chuyển cao hơn (0,71 so với 0,64; 0,87 so với 0,69; 1,13 so với 0,88) và trên giai đoạn kiểm tra chính phân tán giữa các hạt giống gấp hơn hai lần (độ lệch chuẩn 0,45 so với 0,19; thấp nhất 0,54 so với 1,05). Cần lưu ý rằng ở phiên bản trước của thí nghiệm, với 3 hạt giống, LSTM + GAT đạt $1{,}47\pm0{,}13$ và có vẻ vượt Transformer; với 10 hạt giống, trung bình của bảy hạt giống bổ sung chỉ là 1,24. Ưu thế ban đầu vì vậy là do ba hạt giống đầu tình cờ thuận lợi, minh họa trực tiếp rủi ro khi so sánh các cấu hình với số lần chạy khác nhau. Kết luận của luận văn là: với lượng dữ liệu hiện có, không có bằng chứng rằng cơ chế tự chú ý theo thời gian tốt hơn hay kém hơn mạng hồi quy; Transformer được giữ làm bộ mã hóa của mô hình đề xuất vì ổn định hơn giữa các lần huấn luyện và có mức luân chuyển thấp hơn, chứ không vì tỷ số Sharpe cao hơn.
+
+\textit{Các mô hình học sâu chuỗi thời gian đơn lẻ.} LSTM thuần đạt tỷ số Sharpe $0{,}99\pm0{,}40$ và GRU thuần đạt $0{,}94\pm0{,}35$, với mức sụt giảm tối đa $-10{,}4\%$ và $-11{,}3\%$ và mức luân chuyển cao nhất trong các biến thể (1,00 và 1,17). So với hai mô hình này, mô hình lai với đồ thị dài hạn có tỷ số Sharpe cao hơn khoảng 0,3 (Welch $p = 0{,}09$ và $0{,}03$; khoảng tin cậy bootstrap chứa không), lợi suất điều chỉnh theo rủi ro sụt giảm tốt hơn (Calmar 2,84 so với 1,79 và 1,62) và ổn định hơn giữa các lần huấn luyện.
+
+Tóm lại, phép loại bỏ thành phần với cùng 10 hạt giống cho mọi biến thể cho thấy thứ tự quan trọng của các lựa chọn thiết kế: quan trọng nhất là thang thời gian của đồ thị (dài hạn thay vì ngắn hạn, chênh lệch duy nhất vượt qua bootstrap: 0,52, khoảng tin cậy $[0{,}15;\ 0{,}90]$); tiếp đến là có dùng đồ thị dài hạn hay không (nâng Sharpe trung bình khoảng 0,3--0,4 và giảm rủi ro rõ rệt ở cả hai bộ mã hóa, gần ngưỡng ý nghĩa); cách gộp thông tin trên đồ thị (GAT so với GCN) chỉ tạo ưu thế nhỏ; loại bộ mã hóa thời gian (Transformer so với LSTM) không tạo khác biệt về hiệu quả.
+
+\subsection{Học tăng cường có cần thiết không: so sánh với học có giám sát và quy tắc đơn giản}
+\label{sec:norl}
+
+Các mục trước cho thấy mô hình đã huấn luyện không khác biệt rõ so với mạng chưa huấn luyện trên 2024--2025 và trên tập thanh khoản, và chỉ có dấu hiệu tốt hơn trong kiểm định cuốn chiếu. Mục này đặt câu hỏi trực tiếp hơn: nếu thay PPO bằng một cách đơn giản hơn để biến biểu diễn đồ thị thành danh mục, kết quả có kém đi không?
+
+\textit{Thiết kế.} Hai phương án thay thế được so sánh với mô hình đề xuất, trên cùng tập cổ phiếu, cùng phí giao dịch 10 điểm cơ bản và cùng quy tắc giữ 20 mã:
+\begin{itemize}
+  \item \textit{Học có giám sát.} Giữ nguyên bộ mã hóa Transformer và mạng GAT trên đồ thị dài hạn, thay tác tử PPO bằng một lớp tuyến tính cho điểm từng cổ phiếu. Mạng được huấn luyện để dự báo lợi suất kỳ nắm giữ kế tiếp đã chuẩn hóa theo lát cắt ngang (z-score, kẹp trong $[-3, 3]$), với hàm mất mát sai số bình phương. Ngân sách tối ưu giống PPO (12 vòng, mỗi vòng 4 lượt cập nhật trên toàn bộ dữ liệu huấn luyện, Adam với tốc độ học $3\cdot10^{-4}$), và mô hình cũng được chọn theo tỷ số Sharpe trên tập kiểm định. Danh mục gồm 20 mã có điểm cao nhất với tỷ trọng đều 5\%.
+  \item \textit{Quy tắc bậc thấp.} Không học gì: tại mỗi ngày quyết định, chọn các mã đủ điều kiện có ít cạnh nhất trong đồ thị tương quan, tỷ trọng đều. Đây là phát biểu bằng một dòng của hành vi mà mô hình đã học được (Mục~\ref{sec:graph-role}): ưu tiên các cổ phiếu ít liên kết. Trên đồ thị dài hạn, thường có khoảng 30 mã không có cạnh nào (bậc 0) trong giai đoạn 2024, nên ``20 mã bậc thấp nhất'' không xác định duy nhất; nếu phá thế hòa theo thứ tự chữ cái, kết quả phụ thuộc vào tên mã một cách tùy tiện. Luận văn vì vậy dùng hai cách phá thế hòa không phụ thuộc thứ tự: (i) giữ \emph{tất cả} các mã có bậc không lớn hơn bậc nhỏ thứ 20 (ít nhất 20 mã, trung bình 29 mã trên 2024--2025 và 25 mã trên 2020--2025), và (ii) chọn ngẫu nhiên trong nhóm hòa, có ưu tiên giữ lại các mã đang nắm giữ, lặp 300 lần để có phân phối kết quả. Bảng trình bày cách (i); cách (ii) được báo cáo dưới dạng trung vị và khoảng 5--95\%. Quy tắc được áp dụng trên cả đồ thị dài hạn và đồ thị ngắn hạn.
+  \item \textit{PPO học phần điều chỉnh quanh quy tắc.} Giữ nguyên kiến trúc và quy trình huấn luyện của mô hình đề xuất, nhưng tham số Dirichlet của mỗi cổ phiếu được tính bằng $\mathrm{softplus}(\beta p_i + g\,a_i)$, trong đó $p_i$ là bậc của cổ phiếu trên đồ thị dài hạn, chuẩn hóa z-score và đổi dấu, $\beta = 3$ cố định, $a_i$ là đầu ra của mạng tác tử và $g$ là hệ số học được, khởi tạo bằng 0,1. Khi khởi tạo, chính sách gần với quy tắc bậc thấp (các mã ít liên kết có tham số lớn nhất, tỷ trọng tỉ lệ với tham số); PPO chỉ cần học phần điều chỉnh. Thí nghiệm chạy 10 hạt giống trên cách chia chính, 8 hạt giống trong kiểm định cuốn chiếu và 5 hạt giống trên tập thanh khoản; chính sách trước khi huấn luyện cũng được đánh giá để biết PPO làm tốt lên hay kém đi.
+\end{itemize}
+Mô hình học có giám sát được huấn luyện với 10 hạt giống trên cách chia chính và 8 hạt giống trong kiểm định cuốn chiếu, giống mô hình đề xuất.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{So sánh mô hình đề xuất với các phương án không dùng học tăng cường trên giai đoạn kiểm tra 2024--2025}
+\label{tab:norltest}
+\begin{adjustbox}{max width=\textwidth}\input{tables/norl_test}\end{adjustbox}
+\end{table}
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{So sánh mô hình đề xuất với các phương án không dùng học tăng cường trong kiểm định cuốn chiếu 01/2020--12/2025}
+\label{tab:norlwf}
+\begin{adjustbox}{max width=\textwidth}\input{tables/norl_wf}\end{adjustbox}
+\end{table}
+
+\textit{PPO tốt hơn học có giám sát.} Trên 2024--2025, mô hình học có giám sát đạt tỷ số Sharpe $0{,}95\pm0{,}45$ và lợi suất 19,3\%, thấp hơn mô hình đề xuất ($1{,}25\pm0{,}19$; 42,2\%) và phân tán hơn nhiều (từ 0,25 đến 1,56). Trong kiểm định cuốn chiếu, khoảng cách tương tự: $0{,}48\pm0{,}17$ so với $0{,}63\pm0{,}19$. Chênh lệch ở hai giai đoạn lần lượt bằng khoảng 1,9 và 1,6 lần sai số chuẩn. Học có giám sát tạo ra danh mục có độ biến động rất thấp (9,6\% trên 2024--2025) nhưng lợi suất cũng thấp, và thậm chí không tốt hơn mạng chưa huấn luyện ($1{,}27$ và $0{,}48$). Một cách giải thích là lợi suất một tháng của từng cổ phiếu là mục tiêu dự báo rất nhiễu; mạng học có giám sát học theo nhiễu này, trong khi PPO tối ưu trực tiếp lợi suất của cả danh mục sau chi phí. Như vậy, \emph{nếu đã dùng một mạng học để chấm điểm cổ phiếu}, học tăng cường là cách huấn luyện phù hợp hơn học có giám sát trong thí nghiệm này.
+
+\textit{PPO tốt hơn quy tắc bậc thấp trên tập đầy đủ, nhưng không trên tập thanh khoản.} Trên 2024--2025, quy tắc bậc thấp trên đồ thị dài hạn đạt tỷ số Sharpe 0,92 (cách phá thế hòa ngẫu nhiên: trung vị 0,95, khoảng 5--95\% từ 0,55 đến 1,20), thấp hơn mô hình đề xuất (1,25) và gần với phân bổ đều (0,90), với lợi suất chỉ 19,5\% so với 42,2\%. Trong kiểm định cuốn chiếu, quy tắc đạt 0,55 (trung vị ngẫu nhiên 0,59, khoảng 0,50--0,68), bằng phân bổ đều và thấp hơn mô hình (0,63). Khoảng rộng của cách phá thế hòa ngẫu nhiên trên 2024--2025 cho thấy kết quả của quy tắc trên tập đầy đủ nhạy với việc chọn mã nào trong nhóm khoảng 30 mã không có cạnh, tức là nhạy với thông tin mà đồ thị không cung cấp. Ngược lại, trên tập cổ phiếu thanh khoản tốt, nơi đồ thị dày hơn và gần như không có thế hòa (trung bình 20,2 mã được giữ), quy tắc đạt 1,38 (trung vị ngẫu nhiên 1,37), cao hơn hẳn mô hình đề xuất (0,80) và phân bổ đều (0,66). Mức luân chuyển của quy tắc chỉ khoảng 0,22--0,39 mỗi tháng, bằng một phần ba đến một nửa mô hình. Trung bình 53\% số mã mô hình đề xuất chọn nằm trong nhóm bậc thấp của quy tắc, so với khoảng 18\% nếu chọn ngẫu nhiên, xác nhận rằng mô hình học được hành vi gần với quy tắc nhưng không trùng hoàn toàn. Chênh lệch giữa mô hình và quy tắc trên tập đầy đủ không có ý nghĩa thống kê (Mục~\ref{sec:robust2}: $p = 0{,}10$ trên 2024--2025 và $0{,}20$ trên 2020--2025).
+
+\textit{Giá trị nằm ở đồ thị dài hạn.} Khi áp dụng cùng quy tắc lên đồ thị ngắn hạn 60 phiên, kết quả kém hơn ở cả ba thiết lập: tỷ số Sharpe 0,83 so với 0,92 trên 2024--2025, 0,34 so với 0,55 trên 2020--2025 và 1,24 so với 1,38 trên tập thanh khoản, với mức luân chuyển gấp khoảng ba lần. Kết quả này lặp lại, ở dạng đơn giản nhất, kết luận của Mục~\ref{sec:graph-role} và Mục~\ref{sec:walkforward}: thông tin hữu ích nằm ở cấu trúc tương quan dài hạn, cụ thể là ở việc xác định cổ phiếu nào ít liên kết với phần còn lại của thị trường.
+
+\textit{Xuất phát từ quy tắc: PPO có cải thiện nhưng không vượt PPO học từ đầu.} Trên 2024--2025, chính sách xuất phát từ quy tắc đạt tỷ số Sharpe trung bình $0{,}74\pm0{,}27$ trước khi huấn luyện; sau huấn luyện đạt $0{,}99\pm0{,}19$, cải thiện ở 9 trong 10 hạt giống. Mức này tương đương quy tắc bậc thấp (0,92) nhưng thấp hơn PPO học từ đầu (1,25), với lợi suất 19,7\% và độ biến động 10,0\%. Trong kiểm định cuốn chiếu, chuỗi 71 tháng đạt $0{,}57\pm0{,}06$ so với $0{,}56$ trước huấn luyện; huấn luyện cải thiện ở 30 trong 48 lần (6 năm $\times$ 8 hạt giống), nhưng mức tăng nhỏ, và kết quả nằm giữa quy tắc (0,55) và PPO học từ đầu (0,63). Trên tập thanh khoản, chính sách xuất phát đã đạt 1,52 và gần như không đổi sau huấn luyện ($1{,}52\pm0{,}01$), cao hơn cả quy tắc tỷ trọng đều (1,38) và PPO học từ đầu (0,80); mức cao này vì vậy đến từ điểm xuất phát -- tỷ trọng nghiêng theo mức độ ít liên kết -- chứ không từ quá trình học. Hệ số $g$ chỉ tăng từ 0,10 lên khoảng 0,11 ở mọi lần chạy, tức PPO giữ phần điều chỉnh ở mức nhỏ. Mức luân chuyển thấp hơn PPO học từ đầu khoảng một nửa (0,31--0,47 so với 0,64--0,88).
+
+Kết quả này cho thấy hai điều. Thứ nhất, với ngân sách huấn luyện hiện tại, PPO cải thiện được một chính sách xuất phát yếu (2024--2025) nhưng gần như không thay đổi một chính sách xuất phát đã tốt (tập thanh khoản): tín hiệu thưởng đủ để sửa sai lớn nhưng chưa đủ để tìm phần cải thiện nhỏ. Thứ hai, trên tập thanh khoản, một cách phân bổ tỷ trọng đơn giản dựa trên bậc đồ thị dài hạn cho kết quả tốt nhất trong mọi chiến lược đã thử, một lần nữa xác nhận giá trị của cấu trúc đồ thị.
+
+\textit{Diễn giải.} Ba thí nghiệm trên cho một bức tranh nhất quán về vai trò của học tăng cường. Trên tập cổ phiếu đầy đủ, PPO học từ đầu tốt hơn học có giám sát, quy tắc bậc thấp và PPO xuất phát từ quy tắc, nhưng chênh lệch so với quy tắc không có ý nghĩa thống kê và mạng chưa huấn luyện đã đạt mức tương đương trên 2024--2025. Trên tập thanh khoản, các chính sách dựa trực tiếp vào bậc đồ thị -- có hoặc không có học -- vượt PPO học từ đầu rõ rệt, và PPO không cải thiện thêm được chính sách xuất phát tốt. Như vậy, trong cấu hình hiện tại, đóng góp chắc chắn của mô hình lai đến từ đồ thị tương quan dài hạn; đóng góp của PPO là có dấu hiệu nhưng chưa được chứng minh. Quy tắc bậc thấp nên được xem là mốc so sánh tối thiểu mà các cải tiến của thành phần học trong tương lai cần vượt qua.
+
+\subsection{Đường cong học, số tham số và đối chứng xáo trộn}
+\label{sec:curve}
+
+Mục này kiểm tra trực tiếp ba câu hỏi còn mở về thành phần học: số vòng lặp 12 có phù hợp không, cách chọn mô hình theo tập kiểm định có giúp ích không, và mô hình có thực sự học được tín hiệu từ dữ liệu hay không. Mô hình đề xuất được huấn luyện lại với 10 hạt giống trong 48 vòng lặp (gấp bốn lần), ghi tỷ số Sharpe của chính sách tất định trên cả ba tập sau mỗi vòng. Việc chọn theo kiểm định trong 12 vòng đầu cho lại đúng tỷ số Sharpe kiểm tra của mô hình đề xuất ở cả 10 hạt giống, xác nhận khả năng tái lập.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\textwidth]{learning_curve.pdf}
+\caption{Đường cong học trong 48 vòng lặp PPO (trung bình 10 hạt giống, dải mờ: $\pm$ một sai số chuẩn). Trái: tỷ số Sharpe của chính sách tất định trên ba tập. Phải: phần thưởng trung bình mỗi bước trong lúc huấn luyện. Đường đứt: vòng 12, cấu hình của luận văn.}
+\label{fig:curve}
+\end{figure}
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Tỷ số Sharpe của mô hình được chọn theo các quy tắc khác nhau từ cùng 10 lần huấn luyện 48 vòng (trung bình $\pm$ độ lệch chuẩn).}
+\label{tab:v5select}
+\begin{adjustbox}{max width=\textwidth}\input{tables/v5_select}\end{adjustbox}
+\end{table}
+
+Hình~\ref{fig:curve} và Bảng~\ref{tab:v5select} cho ba nhận xét. Thứ nhất, \emph{tỷ số Sharpe huấn luyện gần như không tăng}: từ 0,29 sau vòng đầu lên 0,34 ở vòng 12 và 0,39 ở vòng 48; phần thưởng trung bình cũng không có xu hướng rõ. Thứ hai, huấn luyện lâu hơn \emph{làm giảm} kết quả kiểm tra: từ khoảng 1,2 trong 12--24 vòng đầu xuống 0,85 ở vòng 48, đồng thời độ phân tán giữa các hạt giống tăng gấp đôi. Như vậy 12 vòng không phải là con số quá ít; kéo dài huấn luyện không giúp ích. Thứ ba, \emph{tập kiểm định không giúp chọn mô hình}: tương quan giữa Sharpe kiểm định và Sharpe kiểm tra qua các vòng gần bằng 0 (0,02), và lấy thẳng vòng 12 cho kết quả như chọn theo kiểm định (1,25 so với 1,25). Khoảng cách giữa quy tắc khả thi tốt nhất (1,25) và cận trên không khả thi (1,65) cho thấy biến động giữa các vòng lặp chủ yếu là nhiễu mà tập kiểm định một năm không phân biệt được.
+
+\begin{table}[ht]
+\centering\footnotesize
+\caption{Mô hình ít tham số và đối chứng xáo trộn (10 hạt giống, 12 vòng lặp, chọn theo kiểm định). Đối chứng xáo trộn: trong mỗi kỳ huấn luyện và kiểm định, lợi suất kỳ tới được hoán vị ngẫu nhiên giữa các mã, nên không còn tín hiệu nào để học. Cột cuốn chiếu chỉ dùng hạt giống 1--4 cho cả hai dòng.}
+\label{tab:v5ctrl}
+\begin{adjustbox}{max width=\textwidth}\input{tables/v5_ctrl}\end{adjustbox}
+\end{table}
+
+Bảng~\ref{tab:v5ctrl} trả lời câu hỏi về số tham số và về việc mô hình có học hay không. Giảm số tham số được học xuống 8,4 nghìn (chỉ học tác tử) hoặc 4 nghìn (mô hình thu nhỏ) cho tỷ số Sharpe 1,17 và 1,11, thấp hơn nhưng không khác có ý nghĩa so với 1,25 ($p = 0{,}48$ và $0{,}32$, kiểm định $t$ Welch). Quan trọng hơn, mô hình \emph{huấn luyện trên lợi suất bị xáo trộn} -- tức không thể học được quan hệ giữa đặc trưng và lợi suất -- vẫn đạt 1,10 $\pm$ 0,41 trên 2024--2025 ($p = 0{,}31$ so với mô hình đề xuất) và 0,60 trong cuốn chiếu (so với 0,69 của mô hình đề xuất trên cùng 4 hạt giống). Mô hình học trên dữ liệu thật cho kết quả cao hơn và ổn định hơn (độ lệch chuẩn 0,19 so với 0,41), nhưng phần chênh lệch này nhỏ và chưa có ý nghĩa thống kê.
+
+Kết hợp với Mục~\ref{sec:learnfix}, bằng chứng nhất quán: phần lớn hiệu quả của mô hình đến từ \emph{cấu trúc} -- đồ thị tương quan dài hạn, cơ chế chú ý đồ thị và ràng buộc 20 mã -- chứ không phải từ những gì PPO học được từ lợi suất. Thành phần học hiện chỉ đóng góp chủ yếu ở việc giảm độ phân tán giữa các lần huấn luyện. Giả thuyết ``thiếu dữ liệu'' phù hợp với các kết quả này (huấn luyện lâu hơn làm kết quả kiểm tra kém đi mà không làm tăng rõ kết quả huấn luyện, và tập kiểm định không có giá trị chọn lọc), nhưng giảm số tham số không đủ để khắc phục.
+
+\section{Thảo luận}
+\label{sec:discussion}
+
+Mục này kiểm tra các điều kiện mà kết quả còn đứng vững -- tập cổ phiếu thanh khoản tốt, ảnh hưởng của nhóm vốn hóa lớn, khoảng tin cậy bootstrap và chi phí giao dịch --, rồi tổng hợp đánh giá tính khả thi và diễn giải các kết quả chính.
+
+\subsection{Kiểm tra trên tập cổ phiếu thanh khoản tốt}
+\label{sec:liquid}
+
+Mục~\ref{sec:graph-role} cho thấy mô hình nghiêng về các cổ phiếu ít liên kết, và các cổ phiếu này thường kém thanh khoản hơn trung bình. Điều này đặt ra hai câu hỏi: kết quả của mô hình có phụ thuộc vào nhóm cổ phiếu khó giao dịch hay không, và độ biến động thấp đo được có phải một phần là do giá của các cổ phiếu này ít thay đổi hay không. Để trả lời, mô hình được huấn luyện và đánh giá lại trên một tập cổ phiếu hẹp hơn.
+
+\textit{Thiết kế.} Tại mỗi ngày quyết định, ngoài điều kiện vốn hóa ở Mục~\ref{sec:universe}, một cổ phiếu chỉ được giữ lại nếu thỏa \emph{đồng thời} ba điều kiện, tất cả tính từ dữ liệu trước ngày quyết định: (i) có chỉ số kém thanh khoản Amihud 20 phiên (giá trị logarit tại phiên giao dịch cuối cùng trước ngày quyết định) -- mã thiếu giá trị này bị loại; (ii) chỉ số này không vượt phân vị 70\% của nó trong các cổ phiếu đủ điều kiện tại ngày đó, tức loại 30\% kém thanh khoản nhất; và (iii) trong 60 phiên gần nhất, tỷ lệ phiên có lợi suất bằng không (giá đứng yên) trên số phiên có dữ liệu không quá 25\% -- mã không có dữ liệu nào trong 60 phiên này cũng bị loại. Các điều kiện này áp dụng \emph{thêm} vào điều kiện vốn hóa, lịch sử giao dịch và chất lượng dữ liệu ở Mục~\ref{sec:universe}; vì điều kiện (iii) loại thêm một số mã sau khi đã áp ngưỡng phân vị, tổng số mã bị loại nhiều hơn 30\%. Trên giai đoạn kiểm tra, số cổ phiếu đủ điều kiện giảm từ khoảng 163 xuống khoảng 101 mã mỗi tháng. Mô hình với đồ thị dài hạn được huấn luyện lại từ đầu trên tập mới với 10 hạt giống, và mô hình với đồ thị ngắn hạn với 5 hạt giống, giữ nguyên mọi siêu tham số; các chiến lược đối chứng và 30 mạng chưa huấn luyện cho mỗi loại đồ thị được tính lại trên cùng tập cổ phiếu.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Kết quả trên tập kiểm tra 2024--2025 khi chỉ dùng cổ phiếu thanh khoản tốt (khoảng 101 mã mỗi tháng)}
+\label{tab:liquid}
+\begin{adjustbox}{max width=\textwidth}\input{tables/liquid}\end{adjustbox}
+\end{table}
+
+\textit{Kết quả.} Bảng~\ref{tab:liquid} cho thấy kết quả kém hơn đáng kể so với tập cổ phiếu đầy đủ. Mô hình với đồ thị dài hạn đạt tỷ số Sharpe $0{,}80\pm0{,}22$ và lợi suất $31{,}4\%$ (10 hạt giống), vẫn cao hơn phân bổ đều trên cùng tập (0,66; 22,4\%) và trung vị danh mục ngẫu nhiên (0,61), nhưng chỉ 6 trong 10 hạt giống vượt phân bổ đều. Chênh lệch so với phân bổ đều giảm từ 0,35 xuống 0,14. Độ biến động (20,9\%) và mức sụt giảm tối đa ($-15{,}5\%$) của mô hình không còn thấp hơn phân bổ đều (18,8\%; $-14{,}9\%$). Mạng chưa huấn luyện cho kết quả tương đương, thậm chí nhỉnh hơn mô hình đã huấn luyện ($0{,}87\pm0{,}22$). Trong khi đó, hai danh mục Markowitz lại tốt hơn hẳn trên tập này (tỷ số Sharpe 1,61 cho cả phương sai nhỏ nhất và trung bình--phương sai).
+
+\textit{Đồ thị dài hạn vẫn tốt hơn đồ thị ngắn hạn trên tập thanh khoản.} Với đồ thị ngắn hạn, mô hình đã huấn luyện chỉ đạt $0{,}46\pm0{,}50$ (5 hạt giống) và mạng chưa huấn luyện đạt $0{,}52\pm0{,}31$, thấp hơn đồ thị dài hạn khoảng 0,35 ở cả hai trường hợp. So sánh theo cặp cùng hạt giống, đồ thị dài hạn cao hơn ở bốn trong năm hạt giống; đồ thị ngắn hạn cũng phân tán hơn nhiều (một hạt giống có tỷ số Sharpe âm) và có mức luân chuyển cao hơn (1,13 so với 0,88). Với mạng chưa huấn luyện, chênh lệch 0,35 lớn gấp khoảng năm lần sai số chuẩn. Như vậy, kết luận về vai trò của đồ thị tương quan dài hạn không phụ thuộc vào nhóm cổ phiếu kém thanh khoản.
+
+\textit{Diễn giải.} Kết quả này cho thấy một phần đáng kể ưu thế của mô hình trên tập cổ phiếu đầy đủ -- đặc biệt là độ biến động và mức sụt giảm thấp -- gắn với các cổ phiếu kém thanh khoản. Như đã thảo luận ở Mục~\ref{sec:graph-role}, giá của các cổ phiếu này phản ứng chậm nên vừa ít tương quan với thị trường vừa có độ biến động đo được thấp hơn rủi ro thực. Khi loại chúng ra, mô hình vẫn vận hành đúng, vẫn cho kết quả không kém phân bổ đều và danh mục ngẫu nhiên, nhưng không còn thể hiện lợi thế rõ rệt. Đây là một hạn chế quan trọng đối với khả năng áp dụng thực tế và được thảo luận thêm ở Mục~\ref{sec:hanche}. Ngược lại, ưu thế của đồ thị dài hạn so với đồ thị ngắn hạn vẫn được giữ nguyên trên tập này.
+
+\subsection{Ảnh hưởng của nhóm cổ phiếu vốn hóa lớn đến VN-Index}
+\label{sec:vingroup}
+
+Mô hình đề xuất chưa vượt VN-Index trên giai đoạn 2024--2025 (Mục~\ref{sec:overall}). VN-Index là chỉ số tính theo vốn hóa, nên một số ít cổ phiếu lớn có thể chi phối biến động của nó. Trong giai đoạn kiểm tra, nhóm cổ phiếu thuộc họ Vingroup (VIC, VHM, VRE và VPL từ khi niêm yết năm 2025) tăng tỷ trọng vốn hóa trong tập cổ phiếu của luận văn từ khoảng 8\% đầu năm 2024 lên khoảng 15\% cuối năm 2025. Danh mục vốn hóa của nhóm này giảm khoảng 10\% trong năm 2024 nhưng tăng hơn 300\% trong năm 2025. Mục này kiểm tra xem lợi thế của VN-Index có phụ thuộc vào nhóm này hay không.
+
+\textit{Thiết kế.} Vì không có thành phần chính xác của VN-Index, luận văn dựng một chỉ số vốn hóa từ dữ liệu: tại mỗi ngày quyết định, các cổ phiếu đủ điều kiện được gán tỷ trọng tỷ lệ với vốn hóa, ước lượng bằng vốn hóa Bloomberg ở kỳ công bố gần nhất trước ngày đó nhân với biến động giá từ kỳ công bố đến ngày quyết định. Chỉ số tự dựng có tương quan 0,96 với VN-Index trên 2024--2025 và 0,99 trên 2020--2025, nên mô phỏng tốt biến động của VN-Index. Sau đó, chỉ số được tính lại sau khi loại họ Vingroup. Để đối chiếu, danh mục phân bổ đều cũng được tính lại khi loại nhóm này.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Chỉ số vốn hóa có và không có họ Vingroup (VIC, VHM, VRE, VPL)}
+\label{tab:vingroup}
+\begin{adjustbox}{max width=\textwidth}\input{tables/vingroup}\end{adjustbox}
+\end{table}
+
+\textit{Kết quả.} Bảng~\ref{tab:vingroup} cho thấy trên 2024--2025, chỉ số vốn hóa tự dựng đạt tỷ số Sharpe 1,48 và lợi suất 47,7\%, gần với VN-Index (1,45; 50,4\%). Khi loại họ Vingroup, tỷ số Sharpe giảm xuống 0,95 và lợi suất giảm xuống 29,1\%, thấp hơn mô hình đề xuất (1,25; 42,2\%). Trong khi đó, loại họ Vingroup gần như không ảnh hưởng đến danh mục phân bổ đều (0,83 so với 0,90), vì nhóm này chỉ chiếm vài phần trăm tỷ trọng của danh mục đó. Mô hình đề xuất cũng không dựa vào nhóm này: tỷ trọng trung bình của họ Vingroup trong danh mục của mô hình chỉ từ 0,4\% đến 5,9\% tùy hạt giống. Như vậy, phần lớn khoảng cách giữa mô hình và VN-Index trên 2024--2025 đến từ một nhóm nhỏ cổ phiếu vốn hóa lớn mà một danh mục đa dạng hóa bị giới hạn tỷ trọng 10\% mỗi mã khó nắm giữ đủ.
+
+Trên giai đoạn 2020--2025, việc loại họ Vingroup gần như không thay đổi kết quả của chỉ số vốn hóa tự dựng (0,39 so với 0,42), cho thấy ảnh hưởng của nhóm này tập trung vào năm 2025. Cũng cần lưu ý rằng trên giai đoạn dài này, chỉ số tự dựng có lợi suất thấp hơn VN-Index (48,4\% so với 76,0\%) dù tương quan cao, vì nó chỉ gồm các cổ phiếu đủ điều kiện trong tập dữ liệu và chưa tính cổ tức. Kết quả này vì vậy chỉ nên được hiểu là bằng chứng định tính rằng VN-Index trên 2024--2025 bị chi phối bởi một nhóm nhỏ cổ phiếu lớn, chứ không phải một phép so sánh chính xác với một chỉ số chính thức. Hơn nữa, đây là một \emph{phân tích hậu nghiệm}: nhóm cổ phiếu bị loại được chọn sau khi đã biết nhóm này tăng mạnh trong giai đoạn kiểm tra. Loại bỏ hậu nghiệm những cổ phiếu tăng mạnh nhất khỏi bất kỳ chỉ số nào cũng sẽ làm chỉ số đó kém đi, nên phép thử này chỉ giải thích \emph{vì sao} có khoảng cách, không thay thế phép so sánh với VN-Index thực tế. Kết luận chính thức vẫn là: trên 2024--2025, mô hình chưa vượt VN-Index.
+
+\subsection{Khoảng tin cậy, chi phí giao dịch và ràng buộc danh mục}
+\label{sec:robust2}
+
+Ba kiểm tra dưới đây không đòi hỏi huấn luyện lại mô hình: khoảng tin cậy bootstrap cho các chênh lệch tỷ số Sharpe, độ nhạy theo chi phí giao dịch, và cách tính luân chuyển cùng các ràng buộc danh mục. Độ nhạy theo cửa sổ ước lượng và ngưỡng tương quan của đồ thị được trình bày ở Phụ lục~\ref{sec:sensgraph}.
+
+\subsubsection{Khoảng tin cậy bootstrap cho chênh lệch tỷ số Sharpe}
+
+Sai số chuẩn ở Mục~\ref{sec:reliability} dựa trên giả định lợi suất độc lập và phân phối chuẩn. Để kiểm tra mà không cần giả định này, luận văn dùng phương pháp bootstrap khối dừng (stationary bootstrap) với độ dài khối trung bình 3 tháng và 5000 lần lặp. Mỗi lần lặp lấy cùng một chuỗi tháng cho mô hình và chiến lược đối chứng, nên phép so sánh có tính đến tương quan giữa hai chuỗi lợi suất. Mô hình được đại diện bởi danh mục lấy trung bình lợi suất của các hạt giống (10 hạt giống trên 2024--2025, 8 hạt giống trong kiểm định cuốn chiếu). Giá trị $p$ là tỷ lệ số lần lặp mà chênh lệch không dương.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Chênh lệch tỷ số Sharpe giữa mô hình đề xuất (trung bình các hạt giống) và các chiến lược khác: khoảng tin cậy 95\% (KTC) và giá trị $p$ một phía từ bootstrap khối dừng}
+\label{tab:bootstrap}
+\begin{adjustbox}{max width=\textwidth}\input{tables/bootstrap}\end{adjustbox}
+\end{table}
+
+Bảng~\ref{tab:bootstrap} xác nhận nhận định ở các mục trước. Chênh lệch giữa mô hình và phân bổ đều, VN-Index, danh mục trung bình--phương sai hay quy tắc bậc thấp đều có khoảng tin cậy chứa 0 ở cả hai giai đoạn; giá trị $p$ nhỏ nhất là 0,07 (so với phân bổ đều trên 2024--2025). Ngược lại, chênh lệch giữa đồ thị dài hạn và đồ thị ngắn hạn có ý nghĩa thống kê ở cả hai giai đoạn: 0,52 với khoảng tin cậy [0,15; 0,90] và $p = 0{,}002$ trên 2024--2025, 0,23 với khoảng tin cậy [0,03; 0,49] và $p = 0{,}01$ trên 2020--2025. Đây là kết luận được hỗ trợ mạnh nhất về mặt thống kê trong luận văn.
+
+\subsubsection{Độ nhạy theo chi phí giao dịch}
+
+Phí 10 điểm cơ bản dùng trong huấn luyện thấp hơn chi phí thực tế, đặc biệt với cổ phiếu kém thanh khoản (Mục~\ref{sec:liquid}). Bảng~\ref{tab:costs} tính lại lợi suất ròng của các danh mục với trọng số giữ nguyên, ở các mức phí 30 và 50 điểm cơ bản, và với phí phụ thuộc thanh khoản: tại mỗi ngày quyết định, 30\% số cổ phiếu kém thanh khoản nhất theo chỉ số Amihud chịu phí 50 điểm cơ bản, 40\% ở giữa chịu 25 điểm và 30\% thanh khoản nhất chịu 10 điểm. Mô hình không được huấn luyện lại với các mức phí này, nên bảng đo hiệu quả của \emph{chính sách hiện có} khi chi phí cao hơn. Không có cơ sở để coi đây là cận dưới của một mô hình được huấn luyện lại: việc huấn luyện với chi phí cao hơn có thể làm chính sách giao dịch ít hơn, nhưng cũng có thể làm việc học khó hơn. Thực tế, khi huấn luyện lại với phí theo thanh khoản (Mục~\ref{sec:rlimprove}), tỷ số Sharpe trên 2024--2025 là 1,04, thấp hơn mức 1,13 của mô hình gốc được đánh giá dưới cùng mức phí.
+
+\begin{table}[ht]
+\centering\footnotesize
+\setlength{\tabcolsep}{3pt}
+\caption{Tỷ số Sharpe theo mức phí giao dịch (trọng số giữ nguyên, chỉ tính lại chi phí)}
+\label{tab:costs}
+\begin{adjustbox}{max width=\textwidth}\input{tables/costs}\end{adjustbox}
+\end{table}
+
+Trên 2024--2025, mô hình vẫn hơn phân bổ đều ở mọi mức phí (1,05 so với 0,88 ở 50 điểm; 1,13 so với 0,89 với phí theo thanh khoản). Trên chuỗi cuốn chiếu thì khác: ưu thế nhỏ của mô hình so với phân bổ đều (0,63 so với 0,55 ở 10 điểm) biến mất ở 30 điểm (0,54 so với 0,54) và với phí theo thanh khoản (0,54 so với 0,54), và đảo chiều ở 50 điểm (0,46 so với 0,54). Nguyên nhân là mức luân chuyển của mô hình (khoảng 0,7 mỗi tháng) cao hơn nhiều so với phân bổ đều (khoảng 0,05), và mô hình nghiêng về cổ phiếu kém thanh khoản, vốn chịu phí cao hơn. Kết quả này củng cố nhận định ở Mục~\ref{sec:liquid}: ở mức chi phí thực tế, mô hình hiện tại chưa có ưu thế đáng kể so với phân bổ đều trên giai đoạn dài. Việc đưa chi phí phụ thuộc thanh khoản vào chính quá trình huấn luyện được thử ở Mục~\ref{sec:rlimprove}.
+
+\subsubsection{Cách tính luân chuyển, số mã nắm giữ và trần tỷ trọng}
+
+Hai kiểm tra phụ được trình bày ở Phụ lục~\ref{app:extra}. Thứ nhất, nếu luân chuyển được tính theo tỷ trọng đã trôi theo giá thay vì tỷ trọng mục tiêu kỳ trước, luân chuyển của mô hình tăng khoảng 0,04 mỗi kỳ nhưng tỷ số Sharpe thay đổi không quá 0,01 (Mục~\ref{sec:drift}). Thứ hai, khi tính lại danh mục của mô hình đã huấn luyện với số mã 10--40 và trần 5\%--không trần, trần tỷ trọng không có ảnh hưởng (không mã nào chạm trần 10\%, xác nhận rằng chính sách chủ yếu chọn mã), còn 20 mã cho kết quả tốt nhất trên 2024--2025 nhưng chênh lệch nhỏ hơn sai số chuẩn (Mục~\ref{sec:sensweights}).
+
+\subsection{Đánh giá tính khả thi của phương pháp}
+\label{sec:feasibility}
+
+Mục tiêu của luận văn là trả lời câu hỏi: mô hình lai GNN + RL khai thác quan hệ tương quan dài hạn có khả thi trên thị trường Việt Nam không? Bảng~\ref{tab:feasibility} tổng hợp câu trả lời theo các câu hỏi nghiên cứu đặt ra ở Chương~\ref{ch:gioithieu}.
+
+\begin{table}[ht]
+\centering\small
+\caption{Tổng hợp đánh giá tính khả thi}
+\label{tab:feasibility}
+\begin{tabularx}{\textwidth}{@{}p{3.2cm}Xp{2.3cm}@{}}
+\toprule
+Khía cạnh & Bằng chứng & Kết luận \\
+\midrule
+Cơ sở dữ liệu của ý tưởng & Tương quan dài hạn có cấu trúc theo nhóm ngành; 76\% cặp tương quan mạnh ở 2016--2022 vẫn mạnh ở 2024--2025; đồ thị 250 phiên có chỉ số Jaccard 0,81 giữa hai tháng liên tiếp (60 phiên: 0,52) (Mục~\ref{sec:graph}) & Đạt \\
+Tính đúng đắn & Huấn luyện đầu--cuối chạy được trên tập cổ phiếu thay đổi (35--179 mã); danh mục luôn thỏa ràng buộc; không dùng thông tin tương lai; chi phí tính toán thấp (dưới 15 phút mỗi lần huấn luyện trên CPU) & Đạt \\
+Hiệu quả so với mốc không lựa chọn & 2024--2025: Sharpe $1{,}25$ so với $0{,}90$ (phân bổ đều) và $0{,}82$ (ngẫu nhiên), cả 10 hạt giống đều cao hơn. 2020--2025 (cuốn chiếu, 8 hạt giống): $0{,}63$ so với $0{,}55$ và $0{,}61$, sáu trong tám hạt giống hơn phân bổ đều. Chênh lệch chưa có ý nghĩa thống kê & Đạt, chưa có ý nghĩa thống kê \\
+Hiệu quả so với mốc mạnh & 2024--2025: thấp hơn VN-Index (1,45) và trung bình--phương sai (1,56), nhưng cao hơn chỉ số vốn hóa khi bỏ họ Vingroup (0,95; phân tích hậu nghiệm). 2020--2025: cao hơn VN-Index và trung bình--phương sai (0,54 và 0,49). Mọi chênh lệch trong phạm vi sai số & Không kết luận được \\
+Độ ổn định & Độ lệch chuẩn Sharpe giữa các hạt giống 0,19 (10 hạt giống); không có lần chạy kém trên 2024--2025 & Đạt \\
+Vai trò của đồ thị dài hạn & Hơn đồ thị ngắn hạn trên 2024--2025 (10 hạt giống), trên 2020--2025 (bảy trong tám hạt giống) và trên tập thanh khoản tốt; so với không đồ thị, nâng Sharpe khoảng 0,3--0,4 và giảm độ biến động ở cả Transformer lẫn LSTM (10 hạt giống mỗi biến thể); nhất quán ở mạng chưa huấn luyện và ở quy tắc bậc thấp không học & Được xác nhận \\
+Vai trò của học tăng cường & Tốt hơn học có giám sát trên cùng kiến trúc (1,25 so với 0,95; 0,63 so với 0,48). Hơn quy tắc bậc thấp trên tập đầy đủ (0,92; 0,55) nhưng không có ý nghĩa thống kê; kém quy tắc rõ rệt trên tập thanh khoản (0,80 so với 1,38); không khác mạng chưa huấn luyện trên 2024--2025; xuất phát từ quy tắc thì không vượt PPO học từ đầu; học với phí theo thanh khoản hoặc thưởng trên lợi suất vượt quy tắc không cải thiện nhất quán; A2C tương đương PPO, tối ưu Sharpe trực tiếp quá khớp & Chưa chứng minh được giá trị gia tăng \\
+Khả năng triển khai & Danh mục nghiêng về cổ phiếu kém thanh khoản; trên tập thanh khoản tốt, Sharpe giảm còn 0,80 (phân bổ đều 0,66) và ưu thế về rủi ro biến mất; mô hình chi phí đơn giản & Hạn chế, cần nghiên cứu thêm \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Nhìn tổng thể, phương pháp \emph{khả thi về mặt kỹ thuật và có cơ sở thực nghiệm}: có thể xây dựng, huấn luyện và vận hành một mô hình lai trên dữ liệu Việt Nam với nguồn lực tính toán khiêm tốn, và mô hình cho danh mục hợp lệ, ổn định, có hiệu quả không thấp hơn các mốc không lựa chọn trên cả hai giai đoạn đánh giá. Đồng thời, kết quả cho thấy rõ thành phần nào của phương pháp đang thực sự tạo ra giá trị -- đồ thị tương quan dài hạn --, thành phần nào chưa -- học tăng cường, vốn chưa vượt được một quy tắc đơn giản dựa trên chính đồ thị đó --, và điều kiện nào (thanh khoản) làm ưu thế của mô hình thu hẹp.
+
+Cần phân biệt rõ hai loại bằng chứng. Bằng chứng về \emph{khả năng vận hành} -- mô hình huấn luyện được, chạy đúng trên tập cổ phiếu thay đổi, luôn cho danh mục hợp lệ, ổn định giữa các hạt giống, với chi phí tính toán thấp -- là vững và không phụ thuộc vào giai đoạn thị trường. Bằng chứng về \emph{khả năng ứng dụng đầu tư thực tế} thì yếu hơn nhiều: các chênh lệch so với phân bổ đều và VN-Index chưa có ý nghĩa thống kê; ưu thế thu hẹp khi chỉ dùng cổ phiếu thanh khoản tốt hoặc khi phí từ 30 điểm cơ bản; kiểm thử dùng giá đóng cửa, chi phí tuyến tính, bỏ qua tác động giá, giới hạn khối lượng, lô giao dịch, thời gian thanh toán T+2 và thuế; và dữ liệu chỉ gồm các mã còn tồn tại. Kết luận ``khả thi'' của luận văn vì vậy là khả thi \emph{về phương pháp}: mô hình đáng được nghiên cứu tiếp. Luận văn \emph{không} khẳng định rằng mô hình hiện tại có thể dùng trực tiếp để quản lý vốn thật; để đi đến đó cần ít nhất một giai đoạn thử nghiệm ngoài mẫu dài hơn, mô hình chi phí có tác động giá và giao dịch giả lập (paper trading) với ràng buộc thanh khoản thực tế.
+
+Phần phân loại chi tiết những kết luận còn đứng vững, những kết luận âm tính và những kết luận không được rút ra được trình bày ở Phụ lục~\ref{sec:robust-conclusions}.

@@ -1,0 +1,323 @@
+\chapter{PHƯƠNG PHÁP}
+\label{ch:mohinh}
+
+Chương này trình bày phương pháp theo bốn bước như trong bài báo \cite{tran2026dynamic}: phát biểu bài toán (Mục~\ref{sec:overview}), xây dựng đồ thị tương quan dài hạn cùng các bằng chứng dữ liệu cho lựa chọn này (Mục~\ref{sec:graph}), biểu diễn cổ phiếu bằng Transformer và mạng chú ý đồ thị (Mục~\ref{sec:repr}), và huấn luyện tác tử PPO với phần thưởng là tỷ số Sharpe vi phân (Mục~\ref{sec:ppo}). Dữ liệu và thiết lập thực nghiệm được mô tả ở Mục~\ref{sec:setup}; chi tiết tiền xử lý ở Phụ lục~\ref{app:data}.
+
+\section{Phát biểu bài toán}
+\label{sec:overview}
+
+Hình~\ref{fig:pipeline} minh họa luồng xử lý tại một ngày quyết định $t$. Từ bảng dữ liệu dạng dài (mỗi dòng là một cặp ngày--cổ phiếu), mô hình thực hiện năm bước:
+\begin{enumerate}[leftmargin=1.6cm]
+  \item \textit{Dựng ảnh chụp thị trường.} Cắt cửa sổ $T=60$ phiên ngay trước $t$ để tạo ten-xơ đặc trưng $X_t\in\R^{N\times T\times F}$ và mặt nạ đủ điều kiện $m_t\in\{0,1\}^N$.
+  \item \textit{Mã hóa thời gian.} Bộ mã hóa Transformer biến chuỗi của mỗi cổ phiếu thành một véc-tơ $h_i\in\R^{64}$, trả lời câu hỏi ``mỗi cổ phiếu gần đây trông như thế nào''.
+  \item \textit{Xây dựng đồ thị.} Ma trận kề $A_t$ được tính từ tương quan lợi suất dài hạn (250 phiên trước $t$), trả lời câu hỏi ``cổ phiếu nào liên quan đến cổ phiếu nào''.
+  \item \textit{Lan truyền trên đồ thị.} Mạng GAT hai tầng tổng hợp thông tin từ các cổ phiếu lân cận để tạo biểu diễn $z_i\in\R^{64}$ -- trạng thái của tác tử.
+  \item \textit{Ra quyết định.} Tác tử PPO chấm điểm từng cổ phiếu, sinh véc-tơ tỷ trọng trên đơn hình; véc-tơ này được chiếu về tập danh mục khả thi (tối đa $K$ mã, mỗi mã không quá $w_{\max}$).
+\end{enumerate}
+Ba khối có tham số -- bộ mã hóa, mạng đồ thị và tác tử -- được huấn luyện đồng thời bằng một hàm mất mát PPO duy nhất, không có hàm mất mát dự báo phụ trợ.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[font=\footnotesize,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=13mm, minimum width=31mm, inner sep=3pt, fill=white},
+  data/.style={box, fill=black!6}, arr/.style={-{Stealth[length=2mm]}, semithick}]
+  % hàng trên
+  \node[data] (df)   at (0,0)     {Bảng dữ liệu\\(ngày $\times$ cổ phiếu)};
+  \node[box]  (snap) at (4.2,0)   {Ảnh chụp tại $t$\\$X_t\in\R^{N\times 60\times 19}$, $m_t$};
+  \node[box]  (enc)  at (8.4,0)   {Bộ mã hóa Transformer\\$h_i\in\R^{64}$};
+  \node[box]  (gat)  at (12.6,0)  {GAT hai tầng\\$z_i\in\R^{64}$};
+  % hàng giữa
+  \node[box]  (adj)  at (4.2,-2.6)  {Đồ thị tương quan dài hạn\\$A_t$: $|\rho_{ij}|\ge 0{,}30$, 250 phiên};
+  \node[box]  (agent) at (12.6,-2.6) {Tác tử PPO\\actor: $\alpha_i\rightarrow$ Dirichlet\\critic: $V(s_t)$};
+  % hàng dưới
+  \node[box]  (proj) at (8.4,-5.2)  {Chiếu ràng buộc\\top-$K$, trần $w_{\max}$};
+  \node[data] (env)  at (4.2,-5.2)  {Môi trường\\lợi suất ròng $r_t$};
+  \node[data] (rew)  at (0,-5.2)    {Phần thưởng\\DSR $D_t$};
+  \draw[arr] (df) -- (snap); \draw[arr] (snap) -- (enc); \draw[arr] (enc) -- (gat);
+  \draw[arr] (df) |- (adj);
+  \draw[arr] (adj.east) -- ++(2.6,0) |- ($(gat.west)+(0,-3.5mm)$);
+  \draw[arr] (gat) -- (agent);
+  \draw[arr] (agent) |- node[pos=0.75, above]{$w_t$} (proj);
+  \draw[arr] (proj) -- node[above]{$\tilde w_t$} (env);
+  \draw[arr] (env) -- (rew);
+  \draw[arr, dashed] (rew.south) -- ++(0,-0.7) -| node[pos=0.25, below]{gradient của hàm mất mát PPO truyền ngược qua tác tử, GAT và bộ mã hóa} ($(agent.south)+(1.1,0)$);
+\end{tikzpicture}
+\caption{Luồng xử lý của mô hình đề xuất tại một ngày quyết định $t$. Bộ mã hóa thời gian, mạng chú ý đồ thị và tác tử được huấn luyện đầu--cuối bằng hàm mất mát PPO.}
+\label{fig:pipeline}
+\end{figure}
+
+\subsection{Trạng thái, hành động và chính sách}
+
+\textit{Trạng thái} tại bước $t$ là ma trận biểu diễn $Z_t\in\R^{N\times D}$ cùng mặt nạ $m_t$. \textit{Hành động} là véc-tơ tỷ trọng $w_t$ trên các mã đủ điều kiện.
+
+\textit{Actor} là một mạng hai tầng (64 đơn vị ẩn, kích hoạt ReLU) áp dụng riêng rẽ cho từng cổ phiếu với tham số dùng chung, cho một điểm số vô hướng $u_i$; điểm số được biến đổi thành tham số tập trung dương
+\begin{equation}
+\alpha_i=\softplus(u_i)+10^{-3}.
+\label{eq:alpha}
+\end{equation}
+Chính sách là phân phối Dirichlet trên các mã đủ điều kiện (Mục~\ref{sec:dirichlet}):
+\begin{equation}
+w_t\big|_{\{i:\,m_{t,i}=1\}}\sim\Dir\big(\alpha_i:\,m_{t,i}=1\big),\qquad w_{t,i}=0\ \text{nếu}\ m_{t,i}=0 .
+\label{eq:policy}
+\end{equation}
+Khi huấn luyện, $w_t$ được lấy mẫu từ phân phối này để khám phá; khi đánh giá, hành động tất định là kỳ vọng $w_{t,i}=\alpha_i/\sum_j\alpha_j$ theo~\eqref{eq:dir-mean}. Vì actor chấm điểm từng mã bằng cùng một mạng, chính sách không phụ thuộc vào số lượng hay thứ tự của các cổ phiếu, phù hợp với tập cổ phiếu thay đổi theo thời gian.
+
+\textit{Critic} ước lượng giá trị của trạng thái từ biểu diễn trung bình của các mã đủ điều kiện:
+\begin{equation}
+V_\phi(s_t)=g_\phi\Big(\frac{1}{N_t}\sum_{i:\,m_{t,i}=1}z_i\Big),
+\end{equation}
+với $g_\phi$ là mạng hai tầng có 64 đơn vị ẩn. Actor và critic có tổng cộng 8.450 tham số; toàn bộ mô hình có khoảng 122,6 nghìn tham số.
+
+\textit{Những gì trạng thái không chứa.} Trạng thái chỉ gồm thông tin thị trường; nó \emph{không} chứa tỷ trọng đang nắm giữ $\tilde w_{t-1}$ và không chứa các mô-men trượt $A_{t-1},B_{t-1}$ của tỷ số Sharpe vi phân (Mục~\ref{sec:reward}). Đây là lựa chọn giữ nguyên từ cấu hình của bài báo \cite{tran2026dynamic}, với hai lý do: actor chấm điểm từng mã bằng cùng một mạng nên chính sách hoàn toàn được xác định bởi đặc điểm của cổ phiếu và quan hệ giữa chúng, dễ diễn giải; và với khoảng 80 bước huấn luyện, thêm các biến phụ thuộc lịch sử của chính tác tử làm bài toán học khó hơn. Cái giá của lựa chọn này cần được nêu rõ. Thứ nhất, phí giao dịch phụ thuộc vào $\tilde w_{t-1}$ nhưng tác tử không quan sát được $\tilde w_{t-1}$, nên về cấu trúc nó không thể chủ động giảm luân chuyển khi phí cao; phí chỉ tác động gián tiếp qua phần thưởng. Thực nghiệm khớp với nhận định này: khi huấn luyện với phí cao hơn, mức luân chuyển không giảm (Mục~\ref{sec:rlimprove}), và mức luân chuyển thấp của mô hình đề xuất đến từ độ ổn định của đồ thị dài hạn chứ không phải do tác tử học được. Thứ hai, phần thưởng DSR phụ thuộc vào $A_{t-1},B_{t-1}$, nên khi thiếu chúng bài toán chỉ quan sát được một phần; ảnh hưởng này nhỏ hơn vì với $\eta=0{,}01$ và giai đoạn làm nóng, các mô-men thay đổi rất chậm. Đưa $\tilde w_{t-1,i}$ vào như một đặc trưng của từng mã là hướng mở rộng trực tiếp (Mục~\ref{sec:caitien}).
+
+\subsection{Chiếu về tập danh mục khả thi}
+\label{sec:projection}
+
+Một mẫu Dirichlet phân bổ tỷ trọng dương cho mọi mã đủ điều kiện, trong khi danh mục thực tế bị giới hạn về số mã và mức tập trung. Do đó $w_t$ được chiếu về tập khả thi bằng một phép biến đổi tất định $\Pi_{K,w_{\max}}$:
+\begin{enumerate}[leftmargin=1.6cm]
+  \item giữ lại $K=20$ mã có tỷ trọng lớn nhất, đặt các mã còn lại bằng không, rồi chuẩn hóa để tổng bằng 1;
+  \item nếu có mã vượt trần $w_{\max}=10\%$, cắt mã đó về $w_{\max}$ và phân phối phần dư cho các mã chưa chạm trần theo tỷ lệ tỷ trọng hiện có; lặp lại đến khi không còn mã nào vượt trần.
+\end{enumerate}
+Với $K=20$ và $w_{\max}=10\%$, mỗi mã được nắm giữ có tỷ trọng trung bình 5\% và không quá 10\%.
+
+Về mặt hình thức, phép chiếu được coi là \emph{một phần của môi trường}: hành động của tác tử vẫn là mẫu Dirichlet $w_t$ (dùng để tính xác suất trong hàm mục tiêu PPO), còn môi trường thực thi danh mục $\tilde w_t=\Pi_{K,w_{\max}}(w_t)$ và trả về phần thưởng tương ứng. Cách xử lý này hợp lệ đối với thuật toán gradient chính sách, nhưng nó tạo ra một ánh xạ nhiều--một từ hành động sang danh mục thực thi; ảnh hưởng của điều này đến việc học được phân tích ở Mục~\ref{sec:policy-behaviour}.
+
+\section{Xây dựng đồ thị tương quan dài hạn}
+\label{sec:graph}
+
+Trọng tâm của đề tài là khai thác \emph{quan hệ tương quan dài hạn} giữa các cổ phiếu. Mục này trình bày cách xây dựng đồ thị, sau đó dùng dữ liệu để trả lời ba câu hỏi: quan hệ tương quan dài hạn có tồn tại và có cấu trúc không; nó có bền vững theo thời gian không; và đồ thị ước lượng trên cửa sổ dài khác gì đồ thị ước lượng trên cửa sổ ngắn.
+
+\subsection{Xây dựng ma trận kề}
+
+Đồ thị tại ngày quyết định $t$ được xây dựng chỉ từ lợi suất, tách biệt với các đặc trưng khác: mục đích của đồ thị là mô tả sự đồng biến động về giá. Với hai cổ phiếu $i,j$, hệ số tương quan Pearson của lợi suất logarit trong cửa sổ $T_c$ phiên ngay trước $t$ là
+\begin{equation}
+\rho_{ij}(t)=\corr\big(\ell_{i,s_1:s_{T_c}},\;\ell_{j,s_1:s_{T_c}}\big),
+\label{eq:corr}
+\end{equation}
+được tính trên các phiên mà cả hai mã đều có dữ liệu; nếu số phiên chung nhỏ hơn 30 thì đặt $\rho_{ij}(t)=0$. Ma trận kề có trọng số được định nghĩa bởi
+\begin{equation}
+A_{ij}(t)=
+\begin{cases}
+|\rho_{ij}(t)|, & |\rho_{ij}(t)|\ge\tau,\; i\ne j,\\
+1, & i=j,\\
+0, & \text{còn lại,}
+\end{cases}
+\label{eq:adj}
+\end{equation}
+với ngưỡng $\tau=0{,}30$. Ngưỡng $\tau$ loại các tương quan yếu vốn chủ yếu là nhiễu ước lượng. Các cạnh nối tới cổ phiếu không đủ điều kiện bị loại bỏ:
+\begin{equation}
+\bar A_{ij}(t)=A_{ij}(t)\,m_{t,i}\,m_{t,j},
+\label{eq:maskadj}
+\end{equation}
+nên các nút này bị cô lập và không tham gia truyền thông điệp.
+
+Độ dài cửa sổ $T_c$ quyết định đồ thị phản ánh quan hệ ở thang thời gian nào. \textbf{Cấu hình chính của luận văn dùng $T_c=250$ phiên}, tương đương một năm giao dịch, và gọi đồ thị thu được là \emph{đồ thị tương quan dài hạn}. Trong những tháng đầu của mẫu, khi lịch sử chưa đủ 250 phiên, toàn bộ số phiên sẵn có được sử dụng. Đồ thị vẫn được ước lượng lại tại mỗi ngày quyết định, nhưng vì hai cửa sổ liên tiếp trùng nhau hơn 90\% số phiên nên cấu trúc của nó thay đổi chậm. Để đối chứng, luận văn xét \emph{đồ thị ngắn hạn} với $T_c=60$ phiên, trùng với cửa sổ đặc trưng.
+
+\subsection{Quan hệ tương quan dài hạn có cấu trúc theo nhóm}
+\label{sec:groups}
+
+Để kiểm tra xem tương quan dài hạn có cấu trúc hay không, luận văn tính ma trận tương quan lợi suất trên toàn bộ giai đoạn huấn luyện 2016--2022 cho 185 cổ phiếu có ít nhất ba năm dữ liệu trong giai đoạn này. Tương quan thô giữa hai cổ phiếu bất kỳ có trung bình 0,19, phần lớn do thành phần thị trường chung: hầu hết cổ phiếu cùng tăng giảm theo VN-Index. Để tách quan hệ riêng giữa các cổ phiếu khỏi thành phần chung này, lợi suất của mỗi mã được hồi quy theo lợi suất VN-Index và ma trận tương quan được tính lại trên phần dư. Phân cụm phân cấp theo phương pháp Ward trên ma trận tương quan phần dư cho các nhóm ở Bảng~\ref{tab:groups}; Hình~\ref{fig:lt-heat} trình bày ma trận tương quan thô với các cổ phiếu được sắp theo kết quả phân cụm.
+
+\begin{table}[ht]
+\centering\small
+\caption{Một số nhóm cổ phiếu có quan hệ tương quan dài hạn, tìm được bằng phân cụm trên giai đoạn 2016--2022, và mức tương quan nội nhóm trên giai đoạn kiểm tra 2024--2025. ``Phần dư'' là tương quan sau khi loại ảnh hưởng của VN-Index.}
+\label{tab:groups}
+\begin{tabularx}{\textwidth}{@{}p{2.6cm}Xcccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{Tương quan thô} & \multicolumn{2}{c}{Tương quan phần dư} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Nhóm & Thành viên & 16--22 & 24--25 & 16--22 & 24--25 \\
+\midrule
+Thép & HPG, HSG, NKG & 0,61 & 0,73 & 0,42 & 0,53 \\
+Chứng khoán & AGR, BSI, CTS, FTS, HCM, MBS, SHS, SSI, VCI, VND & 0,57 & 0,71 & 0,36 & 0,46 \\
+Dầu khí & BSR, GAS, OIL, PLX, PVD, PVS, PVT & 0,59 & 0,57 & 0,35 & 0,39 \\
+Ngân hàng & ACB, BID, CTG, HDB, LPB, MBB, SHB, STB, TCB, TPB, VCB, VIB, VPB & 0,54 & 0,51 & 0,19 & 0,14 \\
+Bất động sản, xây dựng & CEO, CII, DIG, DXG, HBC, HDC, SCR, VCG và 14 mã khác & 0,33 & 0,36 & 0,17 & 0,15 \\
+Nhóm Vingroup & VHM, VIC, VRE & 0,48 & 0,60 & 0,16 & 0,44 \\
+Ít liên kết & CHP, DNH, DTK, SBH, VCF, VIF, VNM và 32 mã khác & 0,06 & 0,11 & 0,01 & 0,04 \\
+\midrule
+\multicolumn{2}{@{}l}{Mọi cặp cổ phiếu} & 0,19 & 0,24 & 0,04 & 0,05 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Kết quả cho thấy ba điều. Thứ nhất, các nhóm tìm được \emph{hoàn toàn từ dữ liệu giá} trùng khớp với các ngành kinh tế: thép, chứng khoán, dầu khí, ngân hàng, bất động sản và xây dựng. Điều này nhất quán với quan sát của Mantegna \cite{mantegna1999} trên thị trường Mỹ và khẳng định rằng đồ thị tương quan dài hạn mang thông tin có ý nghĩa kinh tế, dù luận văn không dùng dữ liệu phân ngành. Thứ hai, mức độ liên kết rất khác nhau giữa các nhóm: nhóm thép, chứng khoán và dầu khí có tương quan phần dư từ 0,35 đến 0,42, cao gấp khoảng mười lần mức trung bình của mọi cặp (0,04). Thứ ba, tồn tại một nhóm lớn các cổ phiếu hầu như không tương quan với phần còn lại của thị trường; nhóm này gồm nhiều mã có thanh khoản thấp, giá ít biến động theo ngày.
+
+\begin{figure}[ht]
+\centering
+\begin{subfigure}[b]{0.52\textwidth}
+\includegraphics[width=\textwidth]{longterm_corr_heatmap.pdf}
+\caption{Ma trận tương quan 2016--2022}
+\label{fig:lt-heat}
+\end{subfigure}\hfill
+\begin{subfigure}[b]{0.45\textwidth}
+\includegraphics[width=\textwidth]{longterm_oos.pdf}
+\caption{Tương quan theo cặp: huấn luyện và kiểm tra}
+\label{fig:lt-oos}
+\end{subfigure}
+\caption{Cấu trúc và tính bền vững của tương quan dài hạn. (a) Các khối sáng màu dọc đường chéo là các nhóm cổ phiếu tương quan mạnh với nhau. (b) Mỗi điểm là một cặp cổ phiếu (4.000 cặp lấy mẫu ngẫu nhiên); đường đứt nét là đường chéo.}
+\label{fig:longterm}
+\end{figure}
+
+\subsection{Quan hệ tương quan dài hạn bền vững ngoài mẫu}
+\label{sec:longterm-oos}
+
+Một quan hệ chỉ đáng gọi là dài hạn nếu nó tiếp tục đúng trong tương lai. Hai cột ``24--25'' của Bảng~\ref{tab:groups} cho thấy các nhóm tìm được trên giai đoạn 2016--2022 vẫn giữ nguyên mức liên kết trên giai đoạn kiểm tra 2024--2025, cách đó hơn một năm: nhóm thép, chứng khoán và dầu khí thậm chí liên kết chặt hơn. Xét trên toàn bộ 17.020 cặp cổ phiếu (Hình~\ref{fig:lt-oos}), hệ số tương quan giữa mức tương quan của một cặp trong giai đoạn huấn luyện và mức tương quan của chính cặp đó trong giai đoạn kiểm tra là 0,68 (0,56 nếu tính trên phần dư). Trong số các cặp có tương quan từ 0,30 trở lên ở giai đoạn huấn luyện, 76\% tiếp tục có tương quan từ 0,30 trở lên ở giai đoạn kiểm tra; tỷ lệ này ở các cặp còn lại chỉ là 26\%. Như vậy, quan hệ tương quan dài hạn giữa các cổ phiếu Việt Nam có tính dự báo ngoài mẫu rõ rệt, và việc dùng nó làm cấu trúc đồ thị cho mô hình là có cơ sở thực nghiệm.
+
+\subsection{So sánh đồ thị dài hạn và đồ thị ngắn hạn}
+\label{sec:persist-overlap}
+
+Hình~\ref{fig:density} trình bày mật độ đồ thị -- tỷ lệ cặp cổ phiếu đủ điều kiện có cạnh nối -- theo thời gian cho hai cửa sổ, và Hình~\ref{fig:persist} trình bày độ bền của tập cạnh. Luận văn dùng hai thước đo khác nhau. \emph{Chỉ số Jaccard} $J = |E_t\cap E_{t+1}|/|E_t\cup E_{t+1}|$ đo mức trùng nhau của hai tập cạnh, phạt cả cạnh mất đi lẫn cạnh mới xuất hiện. \emph{Tỷ lệ cạnh được giữ lại} $K = |E_t\cap E_{t+1}|/|E_t|$ chỉ hỏi bao nhiêu phần cạnh của kỳ trước còn tồn tại ở kỳ sau, nên luôn $K \ge J$. Cả hai tính trên các cổ phiếu đủ điều kiện ở cả hai ngày.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.9\textwidth]{graph_density.pdf}
+\caption{Mật độ của đồ thị tương quan (ngưỡng $\tau=0{,}30$) theo thời gian với cửa sổ ước lượng 250 phiên (dài hạn) và 60 phiên (ngắn hạn). KĐ: giai đoạn kiểm định.}
+\label{fig:density}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.9\textwidth]{edge_persistence.pdf}
+\caption{Độ bền của cấu trúc đồ thị: mức giống nhau (chỉ số Jaccard) giữa tập cạnh tại hai ngày quyết định liên tiếp, tính trên các cổ phiếu đủ điều kiện ở cả hai ngày.}
+\label{fig:persist}
+\end{figure}
+
+Đồ thị ngắn hạn rất bất ổn. Mật độ trung bình của nó là 31\% nhưng dao động từ 6\% (tháng 11/2019) đến 78\% (tháng 7/2025), và tăng vọt trong các giai đoạn thị trường căng thẳng như quý I/2020, năm 2022 và quý II/2025 -- nhất quán với hiện tượng tương quan tăng khi thị trường giảm mạnh \cite{longin2001}. Giữa hai tháng liên tiếp, chỉ số Jaccard trung bình chỉ là 0,52, có thời điểm xuống tới 0,17; tỷ lệ cạnh của tháng trước còn được giữ lại là 69\%. Hình~\ref{fig:adjsnap} minh họa hai thái cực của đồ thị ngắn hạn. Với một đồ thị thay đổi nhanh như vậy, mạng đồ thị phải học cách sử dụng một cấu trúc mà chính nó phần lớn là nhiễu ước lượng: với 60 quan sát, sai số chuẩn của một hệ số tương quan gần không vào khoảng $1/\sqrt{60}\approx0{,}13$, không nhỏ so với ngưỡng 0,30.
+
+Đồ thị dài hạn ổn định hơn nhiều: chỉ số Jaccard giữa hai tháng liên tiếp trung bình là 0,81 và tỷ lệ cạnh được giữ lại là 90\%, mật độ trung bình 29\% và biến thiên êm hơn. Với 250 quan sát, sai số chuẩn của hệ số tương quan giảm còn khoảng 0,06. Đổi lại, đồ thị dài hạn phản ứng trễ: sau mỗi cú sốc, mật độ của nó duy trì ở mức cao trong khoảng một năm vì các phiên biến động mạnh còn nằm trong cửa sổ ước lượng.
+
+Cần lưu ý rằng một phần độ bền nói trên là cơ học: hai cửa sổ 250 phiên của hai tháng liên tiếp dùng chung khoảng 230 phiên, trong khi hai cửa sổ 60 phiên chỉ dùng chung khoảng 40 phiên. Để loại ảnh hưởng của chồng lấn cửa sổ, luận văn so sánh tập cạnh ở độ trễ mà hai cửa sổ \emph{không có phiên chung}: 12 tháng với đồ thị 250 phiên và 3 tháng với đồ thị 60 phiên. Ở các độ trễ này, tỷ lệ cạnh được giữ lại $K$ của đồ thị dài hạn vẫn là 68\%, so với 34\% nếu các cạnh của kỳ sau được đặt ngẫu nhiên với cùng mật độ; đồ thị ngắn hạn giữ lại 52\% so với mức ngẫu nhiên 32\%. Như vậy, ngay cả khi không có dữ liệu chung, quan hệ ước lượng trên cửa sổ dài vẫn lặp lại sau một năm ở mức gấp đôi mức ngẫu nhiên, và cách xa mức ngẫu nhiên hơn so với quan hệ ngắn hạn sau ba tháng. Kết quả này cùng chiều với phép kiểm tra ngoài mẫu ở Mục~\ref{sec:longterm-oos}, vốn dùng hai giai đoạn hoàn toàn tách rời.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{adjacency_snapshots.pdf}
+\caption{Ma trận kề của đồ thị ngắn hạn (60 phiên) tại ngày có mật độ thấp nhất và cao nhất trong giai đoạn 2019--2025. Các cổ phiếu được sắp theo bậc giảm dần; đường chéo được bỏ để dễ quan sát.}
+\label{fig:adjsnap}
+\end{figure}
+
+Tóm lại, ba phân tích trên cung cấp cơ sở dữ liệu cho lựa chọn thiết kế của luận văn: quan hệ tương quan dài hạn giữa các cổ phiếu Việt Nam tồn tại, có cấu trúc theo nhóm ngành, bền vững ngoài mẫu, và được ước lượng tin cậy hơn hẳn so với tương quan ngắn hạn. Vai trò của đồ thị này đối với hiệu quả phân bổ được đánh giá ở Chương~\ref{ch:thucnghiem}.
+
+\section{Biểu diễn Transformer--GAT}
+\label{sec:repr}
+
+\subsection{Bộ mã hóa thời gian}
+\label{sec:encoder}
+
+Bộ mã hóa ánh xạ chuỗi đặc trưng của mỗi cổ phiếu, $\tilde X_t[i]\in\R^{T\times F}$, thành một véc-tơ $h_i\in\R^{D}$ với $D=64$. Cùng một bộ tham số được dùng cho mọi cổ phiếu; chiều $N$ đóng vai trò chiều lô. Các bước xử lý như sau:
+\begin{enumerate}[leftmargin=1.6cm]
+  \item \textit{Chiếu đầu vào:} mỗi véc-tơ 19 chiều được chiếu tuyến tính lên không gian 64 chiều.
+  \item \textit{Mã hóa vị trí:} cộng mã hóa vị trí dạng sin theo công thức~\eqref{eq:pe}, sau đó áp dụng dropout.
+  \item \textit{Hai tầng Transformer:} mỗi tầng theo cấu trúc pre-norm~\eqref{eq:prenorm} với 4 đầu chú ý, mạng truyền thẳng 256 chiều và dropout $0{,}1$; phép chú ý dùng mặt nạ nhân quả nên biểu diễn tại phiên $s_k$ chỉ phụ thuộc vào các phiên $s_1,\dots,s_k$.
+  \item \textit{Gộp theo thời gian:} lấy trung bình biểu diễn trên 60 phiên.
+  \item \textit{Chiếu đầu ra:} một tầng tuyến tính và chuẩn hóa theo tầng cho $h_i$.
+\end{enumerate}
+Sau cùng, biểu diễn của các cổ phiếu không đủ điều kiện được đặt bằng không: $h_i\leftarrow m_{t,i}\,h_i$.
+
+Vì toàn bộ cửa sổ đã nằm trước ngày quyết định, mặt nạ nhân quả ở đây không nhằm ngăn rò rỉ thông tin tương lai mà đóng vai trò một thiên kiến quy nạp: nó buộc mô hình xử lý chuỗi theo chiều thời gian. Bộ mã hóa Transformer có 105.536 tham số. Để phục vụ phép loại bỏ thành phần, luận văn cài đặt thêm hai bộ mã hóa hồi quy có cùng giao diện: LSTM hai tầng với 128 đơn vị ẩn (241.088 tham số) và GRU có cấu trúc tương đương (183.232 tham số), trong đó trạng thái ẩn cuối cùng của tầng trên được chiếu về 64 chiều.
+
+\textit{Lý do chọn Transformer.} Lựa chọn Transformer làm bộ mã hóa chính dựa trên ba cân nhắc, không dựa trên kết quả kiểm tra. (i) \emph{Đặc điểm dữ liệu:} cửa sổ 60 phiên trộn các đặc trưng thay đổi hằng ngày (giá, khối lượng, chỉ báo kỹ thuật) với các đặc trưng hầu như không đổi trong cửa sổ (chỉ số tài chính quý, biến vĩ mô tháng). Cơ chế tự chú ý cho phép mỗi bước truy cập trực tiếp mọi bước trước đó và gán trọng số khác nhau cho từng phiên, trong khi mạng hồi quy phải truyền thông tin qua 60 bước tuần tự. (ii) \emph{Độ phức tạp mô hình:} với cùng chiều đầu ra, bộ mã hóa Transformer có 105,5 nghìn tham số, chưa bằng một nửa LSTM (241,1 nghìn) và GRU (183,2 nghìn); với chỉ khoảng 80 quyết định hằng tháng để huấn luyện, số tham số nhỏ hơn là một lợi thế về khả năng tổng quát hóa. (iii) \emph{Tính kế thừa:} cấu hình Transformer + GAT + PPO là cấu hình đã được công bố trong \cite{tran2026dynamic}, nên giữ bộ mã hóa này cho phép đối chiếu trực tiếp với bài báo. Kết quả thực nghiệm (Mục~\ref{sec:ablation}) cho thấy, khi so sánh với cùng 10 hạt giống qua ba bài kiểm tra, LSTM và Transformer có tỷ số Sharpe không phân biệt được; Transformer ổn định hơn giữa các lần huấn luyện và có mức luân chuyển thấp hơn. Luận văn vì vậy không cho rằng Transformer vượt trội về hiệu quả; nó được giữ vì gọn hơn và ổn định hơn.
+
+\subsection{Mạng chú ý đồ thị}
+\label{sec:gat}
+
+Mạng đồ thị nhận ma trận biểu diễn $H=[h_1,\dots,h_N]\T$ và ma trận kề đã lọc $\bar A_t$, trả về $Z=[z_1,\dots,z_N]\T$. Luận văn tự cài đặt GAT ở dạng ma trận đặc, phù hợp với đồ thị có vài trăm nút và mật độ cao.
+
+\textit{Tầng thứ nhất} dùng $4$ đầu chú ý, mỗi đầu có 16 chiều, tính theo các công thức~\eqref{eq:gat-e}--\eqref{eq:gat-h}; kết quả của các đầu được ghép nối thành véc-tơ 64 chiều và đưa qua hàm kích hoạt ELU:
+\begin{equation}
+h_i^{(1)}=\ELU\Big(\big\Vert_{k=1}^{4}\sum_{j\in\mathcal{N}(i)}\alpha_{ij}^{(k)}W^{(k)}h_j\Big).
+\end{equation}
+\textit{Tầng thứ hai} dùng một đầu chú ý với 64 chiều đầu ra, theo sau là chuẩn hóa theo tầng:
+\begin{equation}
+z_i=\LN\Big(\sum_{j\in\mathcal{N}(i)}\alpha_{ij}'\,W'h_j^{(1)}\Big).
+\end{equation}
+Hệ số dốc của LeakyReLU là $0{,}2$ và dropout $0{,}1$ được áp dụng lên các hệ số chú ý. Với hai tầng, biểu diễn của mỗi cổ phiếu tích hợp thông tin từ các cổ phiếu cách nó tối đa hai bước trên đồ thị. Biểu diễn của các nút không đủ điều kiện được đặt bằng không ở đầu ra.
+
+Như đã lưu ý ở Phụ lục~\ref{ch:lythuyet}, trong cài đặt này ma trận kề dài hạn chỉ xác định tập lân cận $\mathcal{N}(i)=\{j:\bar A_{ij}\ne0\}$; độ lớn $|\rho_{ij}|$ không tham gia trực tiếp vào hệ số chú ý. Mạng GAT có 8.576 tham số.
+
+\textit{Biến thể đối chứng.} Để đánh giá vai trò của cơ chế chú ý và của bản thân đồ thị, luận văn dùng hai biến thể: (i) GCN hai tầng theo công thức~\eqref{eq:gcn}, trong đó trọng số gộp được xác định cố định bởi $\bar A_t$ đã chuẩn hóa đối xứng (8.448 tham số) -- biến thể này \emph{có} dùng độ lớn của tương quan; và (ii) biến thể ``không đồ thị'', giữ nguyên kiến trúc GAT nhưng thay $\bar A_t$ bằng ma trận chỉ có khuyên, nên mỗi cổ phiếu không nhận thông tin từ cổ phiếu khác.
+
+\section{Huấn luyện PPO với phần thưởng DSR}
+\label{sec:ppo}
+
+\subsection{Phần thưởng}
+\label{sec:reward}
+
+Lợi suất ròng của bước $t$ được tính theo~\eqref{eq:netret} với danh mục thực thi:
+\begin{equation}
+r_t=\tilde w_t\T R_t-c\,\lVert\tilde w_t-\tilde w_{t-1}\rVert_1,\qquad c=10\ \text{điểm cơ bản},
+\end{equation}
+trong đó $R_t$ là véc-tơ lợi suất nắm giữ trong kỳ, $\tilde w_{t-1}$ là danh mục \emph{mục tiêu} của kỳ trước (không tính phần trôi theo giá; Mục~\ref{sec:drift} cho thấy cách tính theo tỷ trọng đã trôi chỉ làm luân chuyển tăng khoảng 0,03--0,04 mỗi kỳ và không đổi kết luận) và $\tilde w_0=0$, tức kỳ đầu tiên chịu phí mua toàn bộ danh mục. Lợi suất nắm giữ của mỗi mã là tổng lợi suất logarit của các phiên \emph{có dữ liệu} trong kỳ, đổi sang lợi suất đơn; phiên thiếu dữ liệu (ví dụ do tạm ngừng giao dịch) được bỏ qua, và nếu một mã không có dữ liệu giá nào trong kỳ thì lợi suất của nó được gán bằng không. Đây là một giả định đơn giản hóa: nếu một mã bị ngừng giao dịch hoặc hủy niêm yết khi đang nắm giữ, tổn thất thật (không bán được, hoặc giá khi giao dịch trở lại thấp hơn) không được phản ánh. Vì chỉ các mã đủ điều kiện -- có dữ liệu ở ít nhất 20\% số phiên trong cửa sổ và vốn hóa trên 5.000 tỷ đồng -- mới được chọn, trường hợp này hiếm, nhưng nó thuộc cùng nhóm thiên lệch với thiên lệch kẻ sống sót nêu ở Mục~\ref{sec:hanche}. Phần thưởng là tỷ số Sharpe vi phân~\eqref{eq:dsr} của chuỗi $r_t$ với $\eta=0{,}01$. Công thức~\eqref{eq:dsr} có mẫu số là lũy thừa $3/2$ của phương sai trượt, nên nếu các mô-men $A$, $B$ được khởi tạo từ quá ít quan sát thì $D_t$ nhận giá trị rất lớn ở đầu quỹ đạo và lấn át tín hiệu học của cả quỹ đạo. Vì vậy luận văn dùng một giai đoạn \emph{làm nóng} gồm 12 bước đầu của mỗi quỹ đạo (một năm): trong giai đoạn này $A$ và $B$ được cập nhật bằng trung bình cộng thông thường và phần thưởng bằng không; từ bước thứ 13, $A$, $B$ được cập nhật theo~\eqref{eq:dsr-ab} và phần thưởng là $D_t$. Khi phương sai trượt nhỏ hơn ngưỡng số học, phần thưởng được đặt bằng không. Cuối cùng, phần thưởng được cắt về đoạn $[-5,5]$:
+\begin{equation}
+\text{phần thưởng}_t=\clip(D_t,-5,5).
+\label{eq:reward}
+\end{equation}
+
+\subsection{Quy trình huấn luyện đầu--cuối}
+\label{sec:training}
+
+Thuật toán~\ref{alg:train} tóm tắt quy trình huấn luyện. Mỗi vòng lặp gồm hai pha.
+
+\textit{Pha thu thập (rollout).} Tác tử chạy tuần tự qua toàn bộ các ngày quyết định của tập huấn luyện theo thứ tự thời gian, tạo thành \emph{một} quỹ đạo. Tại mỗi bước, mô hình tính $Z_t$, lấy mẫu hành động, môi trường trả về lợi suất ròng và phần thưởng. Pha này không tính gradient; hành động, logarit xác suất và giá trị ước lượng được lưu lại.
+
+\textit{Pha cập nhật.} Lợi thế được tính bằng GAE~\eqref{eq:gae} với $\gamma=0{,}99$, $\lambda=0{,}95$ rồi chuẩn hóa về trung bình không và phương sai đơn vị. Trong mỗi epoch, phép tính xuôi qua bộ mã hóa và mạng đồ thị được \emph{thực hiện lại} cho từng bước để gradient của hàm mất mát~\eqref{eq:ppo-loss} truyền ngược qua cả ba khối; gradient được cộng dồn trên toàn bộ quỹ đạo, cắt chuẩn về 1 rồi cập nhật một lần bằng Adam \cite{kingma2015}. Như vậy mỗi vòng lặp gồm $E_{\mathrm{ppo}}=4$ bước gradient trên toàn lô.
+
+\textit{Chọn mô hình.} Sau mỗi vòng lặp, chính sách tất định được chạy trên tập kiểm định ở chế độ đánh giá (tắt dropout) và tỷ số Sharpe quy năm được ghi lại; bộ tham số có tỷ số Sharpe kiểm định cao nhất được giữ làm mô hình cuối cùng.
+
+\begin{algorithm}[ht]
+\caption{Huấn luyện đầu--cuối mô hình Transformer--GAT--PPO}
+\label{alg:train}
+\small
+\begin{algorithmic}[1]
+\Require Dữ liệu huấn luyện và kiểm định; phí $c$; ngưỡng cắt $\epsilon$; số vòng lặp $N_{\mathrm{iter}}$; số epoch $E_{\mathrm{ppo}}$
+\Ensure Tham số $\theta^{*}$ của bộ mã hóa $f_{\mathrm{enc}}$, mạng đồ thị $f_{\mathrm{gat}}$ và tác tử $(\pi,V)$
+\State Dựng trước $(X_t,m_t,\bar A_t,R_t)$ cho mọi ngày quyết định $t$
+\For{vòng lặp $=1,\dots,N_{\mathrm{iter}}$}
+  \State Khởi tạo lại bộ ước lượng DSR (12 bước làm nóng); $\tilde w_{0}\gets 0$
+  \For{mỗi ngày quyết định $t$ của tập huấn luyện} \Comment{pha thu thập, không gradient}
+    \State $Z_t\gets f_{\mathrm{gat}}\big(m_t\odot f_{\mathrm{enc}}(X_t),\bar A_t\big)$
+    \State Lấy mẫu $w_t\sim\Dir(\alpha(Z_t))$; lưu $\log\pi(w_t\mid Z_t)$ và $V(Z_t)$
+    \State $\tilde w_t\gets\Pi_{K,w_{\max}}(w_t)$;\quad $r_t\gets\tilde w_t\T R_t-c\lVert\tilde w_t-\tilde w_{t-1}\rVert_1$
+    \State Phần thưởng $\gets\clip(D_t,-5,5)$ với $D_t$ theo~\eqref{eq:dsr}
+  \EndFor
+  \State Tính lợi thế $\hat A_t$ bằng GAE và mục tiêu $\hat G_t$; chuẩn hóa $\hat A_t$
+  \For{epoch $=1,\dots,E_{\mathrm{ppo}}$} \Comment{pha cập nhật}
+    \State Tính lại $Z_t$ có gradient cho mọi $t$; cộng dồn gradient của hàm mất mát~\eqref{eq:ppo-loss}
+    \State Cắt chuẩn gradient về 1; cập nhật $\theta$ bằng Adam
+  \EndFor
+  \State Tính tỷ số Sharpe của chính sách tất định trên tập kiểm định (tắt dropout); lưu $\theta$ nếu tốt nhất
+\EndFor
+\State \Return bộ tham số có tỷ số Sharpe kiểm định cao nhất
+\end{algorithmic}
+\end{algorithm}
+
+Bảng~\ref{tab:hyper} liệt kê các siêu tham số. Chúng được giữ cố định cho mọi thực nghiệm; luận văn không tinh chỉnh siêu tham số trên tập kiểm tra. Các giá trị PPO ($\epsilon=0{,}2$, 4 epoch, $\gamma$, $\lambda$, $c_v$, $c_e$, tốc độ học) là giá trị mặc định thông dụng của thuật toán \cite{schulman2017}. Số vòng lặp 12 (48 bước gradient) được giữ từ cấu hình của bài báo \cite{tran2026dynamic} và phù hợp với ngân sách tính toán (12--14 phút mỗi lần huấn luyện trên một nhân CPU, cho phép chạy 10 hạt giống cho mọi cấu hình). Vì số vòng lặp không được chọn bằng tối ưu, Mục~\ref{sec:curve} kiểm tra trực tiếp ảnh hưởng của nó bằng đường cong học trên 48 vòng lặp (192 bước gradient), và kiểm tra ảnh hưởng của số tham số bằng hai mô hình thu nhỏ.
+
+\begin{table}[ht]
+\centering\small
+\caption{Cấu hình mô hình và siêu tham số huấn luyện}
+\label{tab:hyper}
+\begin{tabular}{@{}llp{6.4cm}@{}}
+\toprule
+Thành phần & Tham số & Giá trị \\
+\midrule
+Dữ liệu & Cửa sổ đặc trưng $T$; số đặc trưng $F$ & 60 phiên; 19 \\
+ & Ràng buộc danh mục & $K=20$ mã, $w_{\max}=10\%$ \\
+ & Phí giao dịch $c$ & 10 điểm cơ bản trên giá trị luân chuyển \\
+Đồ thị & Thước đo; cửa sổ; ngưỡng & $|\rho|$ Pearson; 250 phiên (đối chứng: 60); $\tau=0{,}30$ \\
+ & Số quan sát chung tối thiểu & 30 phiên \\
+Bộ mã hóa & Kiến trúc & Transformer pre-norm, 2 tầng, 4 đầu, $d=64$, FFN 256 \\
+ & Gộp; dropout & trung bình theo thời gian; $0{,}1$ \\
+GAT & Tầng 1 / tầng 2 & 4 đầu $\times$ 16 chiều (ghép), ELU / 1 đầu $\times$ 64 chiều \\
+Tác tử & Actor / critic & MLP 64--64--1 (theo từng mã) / MLP 64--64--1 (sau gộp trung bình) \\
+ & Chính sách & Dirichlet, $\alpha_i=\softplus(u_i)+10^{-3}$ \\
+PPO & $\epsilon$; epoch mỗi vòng; $\gamma$; $\lambda$ & $0{,}2$; 4; $0{,}99$; $0{,}95$ \\
+ & $c_v$; $c_e$; cắt gradient & $0{,}5$; $0{,}01$; chuẩn $\le 1$ \\
+ & Bộ tối ưu; tốc độ học & Adam; $3\times10^{-4}$ \\
+Phần thưởng & DSR: $\eta$; làm nóng; biên độ cắt & $0{,}01$; 12 bước; $\pm5$ \\
+Huấn luyện & Số vòng lặp PPO & 12 (48 bước gradient) \\
+Chọn mô hình & Tiêu chí & Tỷ số Sharpe cao nhất trên tập kiểm định \\
+\bottomrule
+\end{tabular}
+\end{table}
+
