@@ -22,3 +22,21 @@ experiments/results/*.log
 experiments/results/untrained*.pkl
 experiments/results/unused/
 experiments/results/*.out
+
+# thesis_v2 (bản theo khung bài báo): tệp tạm LaTeX và sản phẩm biên dịch
+thesis_v2/*.aux
+thesis_v2/*.log
+thesis_v2/*.toc
+thesis_v2/*.lof
+thesis_v2/*.lot
+thesis_v2/*.out
+thesis_v2/*.bbl
+thesis_v2/*.bcf
+thesis_v2/*.blg
+thesis_v2/*.run.xml
+thesis_v2/*.fls
+thesis_v2/*.fdb_latexmk
+thesis_v2/*.xdv
+thesis_v2/main.pdf
+luanvan_khung_baibao.pdf
+luanvan_khung_baibao.docx
