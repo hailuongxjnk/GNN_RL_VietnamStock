@@ -40,3 +40,6 @@ thesis_v2/*.xdv
 thesis_v2/main.pdf
 luanvan_khung_baibao.pdf
 luanvan_khung_baibao.docx
+
+# Không đưa file PDF lên GitHub
+*.pdf
