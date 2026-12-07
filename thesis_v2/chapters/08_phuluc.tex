@@ -334,7 +334,7 @@ Bảng~\ref{tab:featdesc} trình bày thống kê mô tả của 19 đặc trưn
 
 \begin{table}[ht]
 \centering\footnotesize
-\caption{Thống kê mô tả các đặc trưng trên các quan sát đủ điều kiện (trước chuẩn hóa)}
+\caption[Thống kê mô tả các đặc trưng]{Thống kê mô tả các đặc trưng trên các quan sát đủ điều kiện (trước chuẩn hóa)}
 \label{tab:featdesc}
 \begin{adjustbox}{max width=\textwidth}\input{tables/features_desc}\end{adjustbox}
 \end{table}
@@ -369,7 +369,7 @@ Hình~\ref{fig:history} trình bày phần thưởng trung bình trên quỹ đ�
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.95\textwidth]{training_history.pdf}
-\caption{Diễn biến huấn luyện của mô hình đề xuất với 10 hạt giống: phần thưởng trung bình mỗi bước trên quỹ đạo huấn luyện (trái) và tỷ số Sharpe của chính sách tất định trên tập kiểm định (phải). Đường mảnh: từng hạt giống; đường đậm: trung bình.}
+\caption[Diễn biến huấn luyện]{Diễn biến huấn luyện của mô hình đề xuất với 10 hạt giống: phần thưởng trung bình mỗi bước trên quỹ đạo huấn luyện (trái) và tỷ số Sharpe của chính sách tất định trên tập kiểm định (phải). Đường mảnh: từng hạt giống; đường đậm: trung bình.}
 \label{fig:history}
 \end{figure}
 
@@ -386,7 +386,7 @@ Có ba nguyên nhân chính, đều có thể định lượng.
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.95\textwidth]{dsr_magnitude.pdf}
-\caption{Tỷ số Sharpe vi phân $D_t$ trước khi cắt, tính trên lợi suất của danh mục phân bổ đều trong giai đoạn huấn luyện, với hai cách khởi tạo. Vùng nền xám là biên độ cắt $\pm5$.}
+\caption[Tỷ số Sharpe vi phân trước khi cắt]{Tỷ số Sharpe vi phân $D_t$ trước khi cắt, tính trên lợi suất của danh mục phân bổ đều trong giai đoạn huấn luyện, với hai cách khởi tạo. Vùng nền xám là biên độ cắt $\pm5$.}
 \label{fig:dsr}
 \end{figure}
 
@@ -395,7 +395,7 @@ Có ba nguyên nhân chính, đều có thể định lượng.
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.55\textwidth]{val_vs_test.pdf}
-\caption{Tỷ số Sharpe trên tập kiểm định và trên tập kiểm tra của mọi lần huấn luyện (mọi cấu hình và hạt giống).}
+\caption[Tỷ số Sharpe trên tập kiểm định và tập kiểm tra]{Tỷ số Sharpe trên tập kiểm định và trên tập kiểm tra của mọi lần huấn luyện (mọi cấu hình và hạt giống).}
 \label{fig:valtest}
 \end{figure}
 
@@ -406,7 +406,7 @@ Bảng~\ref{tab:behaviour} tóm tắt các đặc điểm của danh mục do m�
 
 \begin{table}[ht]
 \centering\small
-\caption{Đặc điểm của chính sách trên tập kiểm tra theo từng hạt giống. $\bar\alpha$: trung bình tham số tập trung Dirichlet trên các mã đủ điều kiện; tỷ lệ mã giữ lại: phần trong 20 mã của kỳ trước còn được giữ ở kỳ sau.}
+\caption[Đặc điểm của chính sách theo hạt giống]{Đặc điểm của chính sách trên tập kiểm tra theo từng hạt giống. $\bar\alpha$: trung bình tham số tập trung Dirichlet trên các mã đủ điều kiện; tỷ lệ mã giữ lại: phần trong 20 mã của kỳ trước còn được giữ ở kỳ sau.}
 \label{tab:behaviour}
 \begin{adjustbox}{max width=\textwidth}\input{tables/behaviour}\end{adjustbox}
 \end{table}
@@ -427,7 +427,7 @@ Mô hình đầy đủ dùng một cấu hình đồ thị duy nhất (250 phiê
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Độ nhạy theo cửa sổ và ngưỡng của đồ thị, đo bằng quy tắc bậc thấp không học. Mật độ và tỷ lệ cạnh giữ lại qua mỗi tháng tính trên 2024--2025; in đậm: cấu hình dùng trong mô hình}
+\caption[Độ nhạy theo cửa sổ và ngưỡng của đồ thị]{Độ nhạy theo cửa sổ và ngưỡng của đồ thị, đo bằng quy tắc bậc thấp không học. Mật độ và tỷ lệ cạnh giữ lại qua mỗi tháng tính trên 2024--2025; in đậm: cấu hình dùng trong mô hình}
 \label{tab:sensgraph}
 \begin{adjustbox}{max width=\textwidth}\input{tables/sens_graph}\end{adjustbox}
 \end{table}
@@ -489,7 +489,7 @@ Trong mọi thực nghiệm, mức luân chuyển tại kỳ $t$ được tính 
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Mức luân chuyển trung bình mỗi kỳ và tỷ số Sharpe (phí 10 điểm cơ bản) khi tính theo tỷ trọng mục tiêu kỳ trước và theo tỷ trọng đã trôi theo giá}
+\caption[Luân chuyển theo tỷ trọng mục tiêu và tỷ trọng đã trôi]{Mức luân chuyển trung bình mỗi kỳ và tỷ số Sharpe (phí 10 điểm cơ bản) khi tính theo tỷ trọng mục tiêu kỳ trước và theo tỷ trọng đã trôi theo giá}
 \label{tab:drift}
 \begin{adjustbox}{max width=\textwidth}\input{tables/turnover}\end{adjustbox}
 \end{table}
@@ -504,7 +504,7 @@ Mô hình được huấn luyện với hai ràng buộc: giữ tối đa 20 mã
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
-\caption{Tỷ số Sharpe trung bình theo số mã nắm giữ (hàng) và trần tỷ trọng mỗi mã (cột), tính lại từ mô hình đã huấn luyện; in đậm: cấu hình dùng trong luận văn; ``--'': không khả thi (số mã $\times$ trần $< 100\%$)}
+\caption[Độ nhạy theo số mã và trần tỷ trọng]{Tỷ số Sharpe trung bình theo số mã nắm giữ (hàng) và trần tỷ trọng mỗi mã (cột), tính lại từ mô hình đã huấn luyện; in đậm: cấu hình dùng trong luận văn; ``--'': không khả thi (số mã $\times$ trần $< 100\%$)}
 \label{tab:sensweights}
 \begin{adjustbox}{max width=\textwidth}\input{tables/sens_weights}\end{adjustbox}
 \end{table}
@@ -524,7 +524,7 @@ Vòng huấn luyện mới là bản sao của vòng huấn luyện gốc với 
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
-\caption{Tỷ số Sharpe (trung bình $\pm$ độ lệch chuẩn qua các hạt giống) của hai cải tiến so với PPO gốc, ở phí 10 điểm cơ bản và phí theo thanh khoản (TK)}
+\caption[Hai cải tiến cho học tăng cường]{Tỷ số Sharpe (trung bình $\pm$ độ lệch chuẩn qua các hạt giống) của hai cải tiến so với PPO gốc, ở phí 10 điểm cơ bản và phí theo thanh khoản (TK)}
 \label{tab:v3}
 \begin{adjustbox}{max width=\textwidth}\input{tables/v3}\end{adjustbox}
 \end{table}
@@ -550,7 +550,7 @@ Mỗi phương pháp được chạy 10 hạt giống trên giai đoạn kiểm 
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
-\caption{Tỷ số Sharpe (trung bình $\pm$ độ lệch chuẩn qua các hạt giống) khi thay PPO bằng A2C hoặc tối ưu Sharpe trực tiếp, ở phí 10 điểm cơ bản và phí theo thanh khoản (TK)}
+\caption[Thay PPO bằng A2C hoặc tối ưu Sharpe trực tiếp]{Tỷ số Sharpe (trung bình $\pm$ độ lệch chuẩn qua các hạt giống) khi thay PPO bằng A2C hoặc tối ưu Sharpe trực tiếp, ở phí 10 điểm cơ bản và phí theo thanh khoản (TK)}
 \label{tab:v4}
 \begin{adjustbox}{max width=\textwidth}\input{tables/v4}\end{adjustbox}
 \end{table}
@@ -623,7 +623,7 @@ Bảng~\ref{tab:allruns} liệt kê kết quả của mọi lần huấn luyện
 
 \begin{table}[ht]
 \centering\footnotesize
-\caption{Kết quả của từng lần huấn luyện trên tập kiểm tra (tái cân bằng theo tháng)}
+\caption[Kết quả của từng lần huấn luyện]{Kết quả của từng lần huấn luyện trên tập kiểm tra (tái cân bằng theo tháng)}
 \label{tab:allruns}
 \begin{adjustbox}{max width=\textwidth}\input{tables/allruns}\end{adjustbox}
 \end{table}
@@ -637,7 +637,7 @@ Toàn bộ mã nguồn của luận văn được viết bằng Python với th�
 
 \begin{table}[ht]
 \centering\footnotesize
-\caption{Các tệp mã nguồn chính}
+\caption[Các tệp mã nguồn chính]{Các tệp mã nguồn chính}
 \label{tab:files}
 \begin{tabularx}{\textwidth}{@{}p{6.6cm}X@{}}
 \toprule
@@ -737,7 +737,7 @@ Một phần nội dung của luận văn đã được công bố trong bài b�
 
 \begin{table}[ht]
 \centering\small
-\caption{Khác biệt giữa thiết lập của bài báo và của luận văn}
+\caption[Khác biệt giữa bài báo và luận văn]{Khác biệt giữa thiết lập của bài báo và của luận văn}
 \label{tab:paperdiff}
 \begin{tabularx}{\textwidth}{@{}p{3.2cm}XX@{}}
 \toprule

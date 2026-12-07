@@ -42,7 +42,7 @@ Ba khối có tham số -- bộ mã hóa, mạng đồ thị và tác tử -- đ
   \draw[arr] (env) -- (rew);
   \draw[arr, dashed] (rew.south) -- ++(0,-0.7) -| node[pos=0.25, below]{gradient của hàm mất mát PPO truyền ngược qua tác tử, GAT và bộ mã hóa} ($(agent.south)+(1.1,0)$);
 \end{tikzpicture}
-\caption{Luồng xử lý của mô hình đề xuất tại một ngày quyết định $t$. Bộ mã hóa thời gian, mạng chú ý đồ thị và tác tử được huấn luyện đầu--cuối bằng hàm mất mát PPO.}
+\caption[Luồng xử lý của mô hình đề xuất]{Luồng xử lý của mô hình đề xuất tại một ngày quyết định $t$. Bộ mã hóa thời gian, mạng chú ý đồ thị và tác tử được huấn luyện đầu--cuối bằng hàm mất mát PPO.}
 \label{fig:pipeline}
 \end{figure}
 
@@ -120,7 +120,7 @@ nên các nút này bị cô lập và không tham gia truyền thông điệp.
 
 \begin{table}[ht]
 \centering\small
-\caption{Một số nhóm cổ phiếu có quan hệ tương quan dài hạn, tìm được bằng phân cụm trên giai đoạn 2016--2022, và mức tương quan nội nhóm trên giai đoạn kiểm tra 2024--2025. ``Phần dư'' là tương quan sau khi loại ảnh hưởng của VN-Index.}
+\caption[Các nhóm cổ phiếu tương quan dài hạn]{Một số nhóm cổ phiếu có quan hệ tương quan dài hạn, tìm được bằng phân cụm trên giai đoạn 2016--2022, và mức tương quan nội nhóm trên giai đoạn kiểm tra 2024--2025. ``Phần dư'' là tương quan sau khi loại ảnh hưởng của VN-Index.}
 \label{tab:groups}
 \begin{tabularx}{\textwidth}{@{}p{2.6cm}Xcccc@{}}
 \toprule
@@ -155,7 +155,7 @@ Kết quả cho thấy ba điều. Thứ nhất, các nhóm tìm được \emph{
 \caption{Tương quan theo cặp: huấn luyện và kiểm tra}
 \label{fig:lt-oos}
 \end{subfigure}
-\caption{Cấu trúc và tính bền vững của tương quan dài hạn. (a) Các khối sáng màu dọc đường chéo là các nhóm cổ phiếu tương quan mạnh với nhau. (b) Mỗi điểm là một cặp cổ phiếu (4.000 cặp lấy mẫu ngẫu nhiên); đường đứt nét là đường chéo.}
+\caption[Cấu trúc và tính bền vững của tương quan dài hạn]{Cấu trúc và tính bền vững của tương quan dài hạn. (a) Các khối sáng màu dọc đường chéo là các nhóm cổ phiếu tương quan mạnh với nhau. (b) Mỗi điểm là một cặp cổ phiếu (4.000 cặp lấy mẫu ngẫu nhiên); đường đứt nét là đường chéo.}
 \label{fig:longterm}
 \end{figure}
 
@@ -172,14 +172,14 @@ Hình~\ref{fig:density} trình bày mật độ đồ thị -- tỷ lệ cặp c
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.9\textwidth]{graph_density.pdf}
-\caption{Mật độ của đồ thị tương quan (ngưỡng $\tau=0{,}30$) theo thời gian với cửa sổ ước lượng 250 phiên (dài hạn) và 60 phiên (ngắn hạn). KĐ: giai đoạn kiểm định.}
+\caption[Mật độ đồ thị tương quan theo thời gian]{Mật độ của đồ thị tương quan (ngưỡng $\tau=0{,}30$) theo thời gian với cửa sổ ước lượng 250 phiên (dài hạn) và 60 phiên (ngắn hạn). KĐ: giai đoạn kiểm định.}
 \label{fig:density}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.9\textwidth]{edge_persistence.pdf}
-\caption{Độ bền của cấu trúc đồ thị: mức giống nhau (chỉ số Jaccard) giữa tập cạnh tại hai ngày quyết định liên tiếp, tính trên các cổ phiếu đủ điều kiện ở cả hai ngày.}
+\caption[Độ bền của cấu trúc đồ thị]{Độ bền của cấu trúc đồ thị: mức giống nhau (chỉ số Jaccard) giữa tập cạnh tại hai ngày quyết định liên tiếp, tính trên các cổ phiếu đủ điều kiện ở cả hai ngày.}
 \label{fig:persist}
 \end{figure}
 
@@ -192,7 +192,7 @@ Cần lưu ý rằng một phần độ bền nói trên là cơ học: hai cử
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.95\textwidth]{adjacency_snapshots.pdf}
-\caption{Ma trận kề của đồ thị ngắn hạn (60 phiên) tại ngày có mật độ thấp nhất và cao nhất trong giai đoạn 2019--2025. Các cổ phiếu được sắp theo bậc giảm dần; đường chéo được bỏ để dễ quan sát.}
+\caption[Ma trận kề của đồ thị ngắn hạn]{Ma trận kề của đồ thị ngắn hạn (60 phiên) tại ngày có mật độ thấp nhất và cao nhất trong giai đoạn 2019--2025. Các cổ phiếu được sắp theo bậc giảm dần; đường chéo được bỏ để dễ quan sát.}
 \label{fig:adjsnap}
 \end{figure}
 
@@ -265,7 +265,7 @@ Thuật toán~\ref{alg:train} tóm tắt quy trình huấn luyện. Mỗi vòng 
 \textit{Chọn mô hình.} Sau mỗi vòng lặp, chính sách tất định được chạy trên tập kiểm định ở chế độ đánh giá (tắt dropout) và tỷ số Sharpe quy năm được ghi lại; bộ tham số có tỷ số Sharpe kiểm định cao nhất được giữ làm mô hình cuối cùng.
 
 \begin{algorithm}[ht]
-\caption{Huấn luyện đầu--cuối mô hình Transformer--GAT--PPO}
+\caption[Huấn luyện đầu--cuối Transformer--GAT--PPO]{Huấn luyện đầu--cuối mô hình Transformer--GAT--PPO}
 \label{alg:train}
 \small
 \begin{algorithmic}[1]
@@ -295,7 +295,7 @@ Các mục trên mô tả phương pháp bằng ký hiệu; Bảng~\ref{tab:hype
 
 \begin{table}[ht]
 \centering\small
-\caption{Cấu hình mô hình và siêu tham số huấn luyện}
+\caption[Cấu hình mô hình và siêu tham số]{Cấu hình mô hình và siêu tham số huấn luyện}
 \label{tab:hyper}
 \begin{tabular}{@{}llp{6.4cm}@{}}
 \toprule

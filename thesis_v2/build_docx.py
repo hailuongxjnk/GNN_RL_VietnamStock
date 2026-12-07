@@ -131,24 +131,29 @@ def number_equations(s):
     return re.sub(r'\\begin\{equation\}(.*?)\\end\{equation\}\s*', rep, s, flags=re.S)
 
 
+SHORT = {}
+
+
 def floats(s):
     """Gắn tiền tố 'Hình n.' / 'Bảng n.' / 'Thuật toán n.' vào chú thích."""
     def rep(m):
         env, body = m.group(1), m.group(2)
         lab = re.search(r'\\label\{([^}]+)\}', body)
         num = LABEL[lab.group(1)] if lab else '?'
-        word = {'figure': 'Hình', 'table': 'Bảng', 'algorithm': 'Thuật toán'}[env]
-        k = body.find(r'\caption{')
-        if k >= 0:
-            j = brace(body, k + 8)
-            cap = body[k + 9:j]
+        word = {'figure': 'Hình', 'table': 'Bảng', 'algorithm': 'Thuật toán', 'longtable': 'Bảng'}[env]
+        mm = re.search(r'\\caption(\[([^]]*)\])?\{', body)
+        if mm:
+            k, j = mm.start(), brace(body, mm.end() - 1)
+            cap = body[mm.end():j]
+            short = mm.group(2) if mm.group(2) else re.sub(r'\$[^$]*\$', '', cap)
+            SHORT[f'{word} {num}.'] = short.replace('--', '–').strip()
             body = body[:k] + r'\caption{\textbf{' + f'{word} {num}.' + '} ' + cap + '}' + body[j + 1:]
         if env == 'algorithm':
             cap = re.search(r'\\caption\{(.*)\}\s*\\label', body, re.S).group(1)
             return ('\n\nALGCAP ' + cap + '\n\n'
                     '\\includegraphics[width=\\textwidth]{algorithm.png}\n\n')
         return f'\\begin{{{env}}}' + body + f'\\end{{{env}}}'
-    return re.sub(r'\\begin\{(figure|table|algorithm)\}(?:\[[^]]*\])?(.*?)\\end\{\1\}', rep, s, flags=re.S)
+    return re.sub(r'\\begin\{(figure|table|algorithm|longtable)\}(?:\[[^]]*\])?(.*?)\\end\{\1\}', rep, s, flags=re.S)
 
 
 def refs(s):
@@ -485,7 +490,6 @@ els = [new_p('ĐẠI HỌC QUỐC GIA HÀ NỘI', size=14),
        new_p('ĐINH HẢI LƯƠNG', bold=True, size=14, before=75),
        new_p(title, bold=True, size=16, before=40, line=1.4),
        new_p('Chuyên ngành: Khoa học dữ liệu', size=14, align=WD_ALIGN_PARAGRAPH.LEFT, left=Cm(2), before=34),
-       new_p('Mã số: 8460108', size=14, align=WD_ALIGN_PARAGRAPH.LEFT, left=Cm(2), before=6),
        new_p('Mã học viên: 24007802', size=14, align=WD_ALIGN_PARAGRAPH.LEFT, left=Cm(2), before=6),
        new_p('LUẬN VĂN THẠC SĨ KHOA HỌC', bold=True, size=14, before=30),
        new_p('NGƯỜI HƯỚNG DẪN KHOA HỌC:', size=14, align=WD_ALIGN_PARAGRAPH.RIGHT, before=34, after=8),
@@ -518,10 +522,10 @@ for p in list(body.iter(qn('w:p'))):
         p.addprevious(field_p('TOC \\o "1-3" \\h \\z \\u', 'Nhấn chuột phải → Update Field (hoặc F9) để hiển thị mục lục.'))
         body.remove(p)
     elif t == 'LOFMARK':
-        p.addprevious(field_p('TOC \\h \\z \\t "Image Caption,1"', 'Nhấn F9 để cập nhật danh mục hình vẽ.'))
+        p.addprevious(field_p('TOC \\h \\z \\f h', 'Nhấn F9 để cập nhật danh mục hình vẽ.'))
         body.remove(p)
     elif t == 'LOTMARK':
-        p.addprevious(field_p('TOC \\h \\z \\t "Table Caption,1"', 'Nhấn F9 để cập nhật danh mục bảng biểu.'))
+        p.addprevious(field_p('TOC \\h \\z \\f b', 'Nhấn F9 để cập nhật danh mục bảng biểu.'))
         body.remove(p)
     elif t == 'BIBMARK':
         for n, e in BIBENTRIES:
@@ -677,6 +681,35 @@ for inl in body.iter('{http://schemas.openxmlformats.org/drawingml/2006/wordproc
         ext.set('cx', str(int(cx * f))); ext.set('cy', str(int(cy * f)))
         for e in inl.iter('{http://schemas.openxmlformats.org/drawingml/2006/main}ext'):
             e.set('cx', str(int(cx * f))); e.set('cy', str(int(cy * f)))
+
+# 7g2. danh mục hình/bảng dùng tên ngắn: chèn trường TC ẩn vào mỗi chú thích
+def tc_run(text, ident):
+    rs = []
+    for kind, val in (('begin', None), ('instr', f' TC "{text}" \\f {ident} \\l 1 '), ('separate', None), ('end', None)):
+        r = OxmlElement('w:r')
+        if kind == 'instr':
+            e = OxmlElement('w:instrText'); e.set(qn('xml:space'), 'preserve'); e.text = val
+        else:
+            e = OxmlElement('w:fldChar'); e.set(qn('w:fldCharType'), kind)
+        r.append(e); rs.append(r)
+    return rs
+
+done_tc = set()
+for p in list(body.iter(qn('w:p'))):
+    ps_ = p.find(qn('w:pPr') + '/' + qn('w:pStyle'))
+    if ps_ is None or ps_.get(qn('w:val')) not in ('ImageCaption', 'TableCaption', 'Caption'):
+        continue
+    full = ''.join(t.text or '' for t in p.iter(qn('w:t'))).strip()
+    for key, short in SHORT.items():
+        if full.startswith(key + ' ') and key not in done_tc:
+            ident = 'h' if key.startswith('Hình') else 'b'
+            txt = (key + ' ' + short).replace('"', "'")
+            for r in tc_run(txt, ident):
+                p.append(r)
+            done_tc.add(key)
+            break
+missing = set(SHORT) - done_tc
+print('TC:', len(done_tc), 'thiếu:', sorted(missing))
 
 # 7h. yêu cầu Word cập nhật trường (mục lục) khi mở; ngôn ngữ tiếng Việt
 st = doc.settings.element

@@ -13,7 +13,7 @@ Dữ liệu bao phủ giai đoạn từ 04/01/2016 đến 31/12/2025 (2.498 phi�
 
 \begin{table}[ht]
 \centering\small
-\caption{Các nguồn dữ liệu của luận văn}
+\caption[Các nguồn dữ liệu]{Các nguồn dữ liệu của luận văn}
 \label{tab:sources}
 \begin{tabularx}{\textwidth}{@{}p{3.3cm}p{1.9cm}p{2.5cm}X@{}}
 \toprule
@@ -45,7 +45,7 @@ Hình~\ref{fig:eligible} cho thấy số mã đủ điều kiện tăng từ 35 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.88\textwidth]{eligible_universe.pdf}
-\caption{Số cổ phiếu đủ điều kiện đầu tư tại mỗi ngày quyết định (tần suất tháng). Hai vùng nền xám lần lượt là giai đoạn kiểm định (2023) và kiểm tra (2024--2025).}
+\caption[Số cổ phiếu đủ điều kiện đầu tư]{Số cổ phiếu đủ điều kiện đầu tư tại mỗi ngày quyết định (tần suất tháng). Hai vùng nền xám lần lượt là giai đoạn kiểm định (2023) và kiểm tra (2024--2025).}
 \label{fig:eligible}
 \end{figure}
 
@@ -56,7 +56,7 @@ Mỗi cổ phiếu tại mỗi phiên được mô tả bằng $F=19$ đặc tr�
 
 \begin{table}[ht]
 \centering\small
-\caption{Bộ 19 đặc trưng đầu vào}
+\caption[Bộ 19 đặc trưng đầu vào]{Bộ 19 đặc trưng đầu vào}
 \label{tab:features}
 \begin{tabularx}{\textwidth}{@{}p{2.2cm}p{3.3cm}X@{}}
 \toprule
@@ -99,7 +99,7 @@ Nhóm & Đặc trưng & Định nghĩa \\
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.85\textwidth]{feature_corr.pdf}
-\caption{Tương quan hạng Spearman giữa 19 đặc trưng trên giai đoạn 2016--2022 (đặc trưng theo mã: trung bình tương quan mặt cắt ngang; biến vĩ mô: tương quan chuỗi thời gian). Các ô có $|\rho|\ge0{,}5$ được ghi giá trị.}
+\caption[Tương quan giữa 19 đặc trưng]{Tương quan hạng Spearman giữa 19 đặc trưng trên giai đoạn 2016--2022 (đặc trưng theo mã: trung bình tương quan mặt cắt ngang; biến vĩ mô: tương quan chuỗi thời gian). Các ô có $|\rho|\ge0{,}5$ được ghi giá trị.}
 \label{fig:featcorr}
 \end{figure}
 
@@ -109,7 +109,7 @@ Trục thời gian được chia theo tỷ lệ 70\% -- 10\% -- 20\% số ngày 
 
 \begin{table}[ht]
 \centering\small
-\caption{Chia dữ liệu theo thời gian và số ngày quyết định ở hai tần suất tái cân bằng}
+\caption[Chia dữ liệu theo thời gian]{Chia dữ liệu theo thời gian và số ngày quyết định ở hai tần suất tái cân bằng}
 \label{tab:split}
 \begin{tabular}{@{}lcccc@{}}
 \toprule
@@ -171,7 +171,7 @@ Bảng~\ref{tab:overall} trình bày kết quả trên tập kiểm tra và Hìn
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Kết quả trên tập kiểm tra 01/2024--12/2025 (tái cân bằng theo tháng, 23 kỳ). Với mô hình học: trung bình $\pm$ độ lệch chuẩn trên các hạt giống. Với danh mục ngẫu nhiên: trung vị [phân vị 5\%; phân vị 95\%]. Luân chuyển: $\lVert w_t-w_{t-1}\rVert_1$ trung bình mỗi kỳ.}
+\caption[Kết quả trên tập kiểm tra 2024--2025]{Kết quả trên tập kiểm tra 01/2024--12/2025 (tái cân bằng theo tháng, 23 kỳ). Với mô hình học: trung bình $\pm$ độ lệch chuẩn trên các hạt giống. Với danh mục ngẫu nhiên: trung vị [phân vị 5\%; phân vị 95\%]. Luân chuyển: $\lVert w_t-w_{t-1}\rVert_1$ trung bình mỗi kỳ.}
 \label{tab:overall}
 \begin{adjustbox}{max width=\textwidth}\input{tables/overall}\end{adjustbox}
 \end{table}
@@ -179,7 +179,7 @@ Bảng~\ref{tab:overall} trình bày kết quả trên tập kiểm tra và Hìn
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.95\textwidth]{equity_monthly.pdf}
-\caption{Lợi suất tích lũy trên tập kiểm tra. Các đường mảnh màu lam là từng hạt giống của mô hình đề xuất; đường đậm là trung bình của chúng.}
+\caption[Lợi suất tích lũy trên tập kiểm tra]{Lợi suất tích lũy trên tập kiểm tra. Các đường mảnh màu lam là từng hạt giống của mô hình đề xuất; đường đậm là trung bình của chúng.}
 \label{fig:equity}
 \end{figure}
 
@@ -205,7 +205,7 @@ Bảng~\ref{tab:perseed} trình bày kết quả của từng hạt giống. C�
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Kết quả của mô hình đề xuất theo từng hạt giống. KĐ: tập kiểm định; KT: tập kiểm tra; SE (Lo): sai số chuẩn của tỷ số Sharpe theo công thức~\eqref{eq:lo}; $t$ so với 1/N: thống kê $t$ của chênh lệch lợi suất hằng tháng so với phân bổ đều; phân vị ngẫu nhiên: tỷ lệ danh mục 20 mã ngẫu nhiên (giữ nguyên) có tỷ số Sharpe thấp hơn.}
+\caption[Kết quả theo từng hạt giống]{Kết quả của mô hình đề xuất theo từng hạt giống. KĐ: tập kiểm định; KT: tập kiểm tra; SE (Lo): sai số chuẩn của tỷ số Sharpe theo công thức~\eqref{eq:lo}; $t$ so với 1/N: thống kê $t$ của chênh lệch lợi suất hằng tháng so với phân bổ đều; phân vị ngẫu nhiên: tỷ lệ danh mục 20 mã ngẫu nhiên (giữ nguyên) có tỷ số Sharpe thấp hơn.}
 \label{tab:perseed}
 \begin{adjustbox}{max width=\textwidth}\input{tables/perseed}\end{adjustbox}
 \end{table}
@@ -217,7 +217,7 @@ Hình~\ref{fig:random} đặt tỷ số Sharpe của từng hạt giống lên p
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.95\textwidth]{random_portfolios.pdf}
-\caption{Tỷ số Sharpe của mô hình đề xuất (mỗi vạch là một hạt giống) so với phân phối của 1.000 danh mục 20 mã ngẫu nhiên giữ nguyên.}
+\caption[Mô hình đề xuất so với danh mục ngẫu nhiên]{Tỷ số Sharpe của mô hình đề xuất (mỗi vạch là một hạt giống) so với phân phối của 1.000 danh mục 20 mã ngẫu nhiên giữ nguyên.}
 \label{fig:random}
 \end{figure}
 
@@ -245,7 +245,7 @@ Bảng~\ref{tab:wftotal} trình bày kết quả trên toàn bộ 71 tháng, B�
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Kiểm định cuốn chiếu: kết quả ngoài mẫu trên 71 tháng, 01/2020--12/2025. Mô hình: trung bình $\pm$ độ lệch chuẩn trên 8 hạt giống; mạng chưa huấn luyện: 30 hạt giống.}
+\caption[Kiểm định cuốn chiếu 2020--2025]{Kiểm định cuốn chiếu: kết quả ngoài mẫu trên 71 tháng, 01/2020--12/2025. Mô hình: trung bình $\pm$ độ lệch chuẩn trên 8 hạt giống; mạng chưa huấn luyện: 30 hạt giống.}
 \label{tab:wftotal}
 \begin{adjustbox}{max width=\textwidth}\input{tables/wf_total}\end{adjustbox}
 \end{table}
@@ -253,7 +253,7 @@ Bảng~\ref{tab:wftotal} trình bày kết quả trên toàn bộ 71 tháng, B�
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Kiểm định cuốn chiếu: tỷ số Sharpe quy năm theo từng năm kiểm tra (trung bình trên các hạt giống). Cột cuối tính trên cả chuỗi 71 tháng.}
+\caption[Kiểm định cuốn chiếu theo từng năm]{Kiểm định cuốn chiếu: tỷ số Sharpe quy năm theo từng năm kiểm tra (trung bình trên các hạt giống). Cột cuối tính trên cả chuỗi 71 tháng.}
 \label{tab:wfyear}
 \begin{adjustbox}{max width=\textwidth}\input{tables/wf_sharpe}\end{adjustbox}
 \end{table}
@@ -261,7 +261,7 @@ Bảng~\ref{tab:wftotal} trình bày kết quả trên toàn bộ 71 tháng, B�
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.95\textwidth]{equity_walkforward.pdf}
-\caption{Lợi suất tích lũy ngoài mẫu của kiểm định cuốn chiếu, 01/2020--12/2025. Dải màu lam: khoảng từ hạt giống thấp nhất đến cao nhất của mô hình với đồ thị dài hạn. Vạch dọc: thời điểm mô hình được huấn luyện lại.}
+\caption[Lợi suất tích lũy trong kiểm định cuốn chiếu]{Lợi suất tích lũy ngoài mẫu của kiểm định cuốn chiếu, 01/2020--12/2025. Dải màu lam: khoảng từ hạt giống thấp nhất đến cao nhất của mô hình với đồ thị dài hạn. Vạch dọc: thời điểm mô hình được huấn luyện lại.}
 \label{fig:wf}
 \end{figure}
 
@@ -297,7 +297,7 @@ Nói cách khác, chỉ riêng việc đưa đồ thị tương quan dài hạn 
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Đặc điểm của các cổ phiếu được chọn trên tập kiểm tra}
+\caption[Đặc điểm của các cổ phiếu được chọn]{Đặc điểm của các cổ phiếu được chọn trên tập kiểm tra}
 \label{tab:picks}
 \begin{adjustbox}{max width=\textwidth}\input{tables/picks}\end{adjustbox}
 \end{table}
@@ -306,7 +306,7 @@ Về mặt tài chính, lựa chọn này có ý nghĩa rõ ràng: một danh m�
 
 \begin{table}[ht]
 \centering\small
-\caption{Các quy tắc chọn 20 mã dựa trên cấu trúc đồ thị, không cần học (tập kiểm tra)}
+\caption[Quy tắc chọn mã theo đồ thị, không học]{Các quy tắc chọn 20 mã dựa trên cấu trúc đồ thị, không cần học (tập kiểm tra)}
 \label{tab:structural}
 \begin{adjustbox}{max width=\textwidth}\input{tables/structural}\end{adjustbox}
 \end{table}
@@ -323,7 +323,7 @@ Bảng~\ref{tab:ablation} và Hình~\ref{fig:ablation} trình bày kết quả c
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Phép loại bỏ thành phần trên tập kiểm tra (trung bình $\pm$ độ lệch chuẩn trên các hạt giống)}
+\caption[Phép loại bỏ thành phần]{Phép loại bỏ thành phần trên tập kiểm tra (trung bình $\pm$ độ lệch chuẩn trên các hạt giống)}
 \label{tab:ablation}
 \begin{adjustbox}{max width=\textwidth}\input{tables/ablation}\end{adjustbox}
 \end{table}
@@ -331,7 +331,7 @@ Bảng~\ref{tab:ablation} và Hình~\ref{fig:ablation} trình bày kết quả c
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.98\textwidth]{ablation_sharpe.pdf}
-\caption{Tỷ số Sharpe trên tập kiểm tra của từng lần huấn luyện theo cấu hình.}
+\caption[Tỷ số Sharpe theo cấu hình]{Tỷ số Sharpe trên tập kiểm tra của từng lần huấn luyện theo cấu hình.}
 \label{fig:ablation}
 \end{figure}
 
@@ -346,7 +346,7 @@ Bảng~\ref{tab:ablation} và Hình~\ref{fig:ablation} trình bày kết quả c
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Tỷ số Sharpe (trung bình $\pm$ độ lệch chuẩn qua các hạt giống) của hai bộ mã hóa thời gian trên đồ thị dài hạn qua ba bài kiểm tra, cùng hạt giống (10, 8 và 10 hạt giống), ở phí 10 điểm cơ bản và phí theo thanh khoản (TK)}
+\caption[So sánh bộ mã hóa Transformer và LSTM]{Tỷ số Sharpe (trung bình $\pm$ độ lệch chuẩn qua các hạt giống) của hai bộ mã hóa thời gian trên đồ thị dài hạn qua ba bài kiểm tra, cùng hạt giống (10, 8 và 10 hạt giống), ở phí 10 điểm cơ bản và phí theo thanh khoản (TK)}
 \label{tab:encoder}
 \begin{adjustbox}{max width=\textwidth}\input{tables/encoder}\end{adjustbox}
 \end{table}
@@ -373,7 +373,7 @@ Mô hình học có giám sát được huấn luyện với 10 hạt giống tr
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{So sánh mô hình đề xuất với các phương án không dùng học tăng cường trên giai đoạn kiểm tra 2024--2025}
+\caption[So sánh với phương án không học tăng cường (2024--2025)]{So sánh mô hình đề xuất với các phương án không dùng học tăng cường trên giai đoạn kiểm tra 2024--2025}
 \label{tab:norltest}
 \begin{adjustbox}{max width=\textwidth}\input{tables/norl_test}\end{adjustbox}
 \end{table}
@@ -381,7 +381,7 @@ Mô hình học có giám sát được huấn luyện với 10 hạt giống tr
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{So sánh mô hình đề xuất với các phương án không dùng học tăng cường trong kiểm định cuốn chiếu 01/2020--12/2025}
+\caption[So sánh với phương án không học tăng cường (cuốn chiếu)]{So sánh mô hình đề xuất với các phương án không dùng học tăng cường trong kiểm định cuốn chiếu 01/2020--12/2025}
 \label{tab:norlwf}
 \begin{adjustbox}{max width=\textwidth}\input{tables/norl_wf}\end{adjustbox}
 \end{table}
@@ -406,13 +406,13 @@ Mục này kiểm tra trực tiếp ba câu hỏi còn mở về thành phần h
 \begin{figure}[ht]
 \centering
 \includegraphics[width=\textwidth]{learning_curve.pdf}
-\caption{Đường cong học trong 48 vòng lặp PPO (trung bình 10 hạt giống, dải mờ: $\pm$ một sai số chuẩn). Trái: tỷ số Sharpe của chính sách tất định trên ba tập. Phải: phần thưởng trung bình mỗi bước trong lúc huấn luyện. Đường đứt: vòng 12, cấu hình của luận văn.}
+\caption[Đường cong học]{Đường cong học trong 48 vòng lặp PPO (trung bình 10 hạt giống, dải mờ: $\pm$ một sai số chuẩn). Trái: tỷ số Sharpe của chính sách tất định trên ba tập. Phải: phần thưởng trung bình mỗi bước trong lúc huấn luyện. Đường đứt: vòng 12, cấu hình của luận văn.}
 \label{fig:curve}
 \end{figure}
 
 \begin{table}[ht]
 \centering\footnotesize
-\caption{Tỷ số Sharpe của mô hình được chọn theo các quy tắc khác nhau từ cùng 10 lần huấn luyện 48 vòng (trung bình $\pm$ độ lệch chuẩn).}
+\caption[Tỷ số Sharpe theo quy tắc chọn mô hình]{Tỷ số Sharpe của mô hình được chọn theo các quy tắc khác nhau từ cùng 10 lần huấn luyện 48 vòng (trung bình $\pm$ độ lệch chuẩn).}
 \label{tab:v5select}
 \begin{adjustbox}{max width=\textwidth}\input{tables/v5_select}\end{adjustbox}
 \end{table}
@@ -421,7 +421,7 @@ Hình~\ref{fig:curve} và Bảng~\ref{tab:v5select} cho ba nhận xét. Thứ nh
 
 \begin{table}[ht]
 \centering\footnotesize
-\caption{Mô hình ít tham số và đối chứng xáo trộn (10 hạt giống, 12 vòng lặp, chọn theo kiểm định). Đối chứng xáo trộn: trong mỗi kỳ huấn luyện và kiểm định, lợi suất kỳ tới được hoán vị ngẫu nhiên giữa các mã, nên không còn tín hiệu nào để học. Cột cuốn chiếu chỉ dùng hạt giống 1--4 cho cả hai dòng.}
+\caption[Mô hình ít tham số và đối chứng xáo trộn]{Mô hình ít tham số và đối chứng xáo trộn (10 hạt giống, 12 vòng lặp, chọn theo kiểm định). Đối chứng xáo trộn: trong mỗi kỳ huấn luyện và kiểm định, lợi suất kỳ tới được hoán vị ngẫu nhiên giữa các mã, nên không còn tín hiệu nào để học. Cột cuốn chiếu chỉ dùng hạt giống 1--4 cho cả hai dòng.}
 \label{tab:v5ctrl}
 \begin{adjustbox}{max width=\textwidth}\input{tables/v5_ctrl}\end{adjustbox}
 \end{table}
@@ -445,7 +445,7 @@ Mục~\ref{sec:graph-role} cho thấy mô hình nghiêng về các cổ phiếu 
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Kết quả trên tập kiểm tra 2024--2025 khi chỉ dùng cổ phiếu thanh khoản tốt (khoảng 101 mã mỗi tháng)}
+\caption[Kết quả trên tập cổ phiếu thanh khoản tốt]{Kết quả trên tập kiểm tra 2024--2025 khi chỉ dùng cổ phiếu thanh khoản tốt (khoảng 101 mã mỗi tháng)}
 \label{tab:liquid}
 \begin{adjustbox}{max width=\textwidth}\input{tables/liquid}\end{adjustbox}
 \end{table}
@@ -466,7 +466,7 @@ Mô hình đề xuất chưa vượt VN-Index trên giai đoạn 2024--2025 (M�
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Chỉ số vốn hóa có và không có họ Vingroup (VIC, VHM, VRE, VPL)}
+\caption[Chỉ số vốn hóa có và không có họ Vingroup]{Chỉ số vốn hóa có và không có họ Vingroup (VIC, VHM, VRE, VPL)}
 \label{tab:vingroup}
 \begin{adjustbox}{max width=\textwidth}\input{tables/vingroup}\end{adjustbox}
 \end{table}
@@ -487,7 +487,7 @@ Sai số chuẩn ở Mục~\ref{sec:reliability} dựa trên giả định lợi
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Chênh lệch tỷ số Sharpe giữa mô hình đề xuất (trung bình các hạt giống) và các chiến lược khác: khoảng tin cậy 95\% (KTC) và giá trị $p$ một phía từ bootstrap khối dừng}
+\caption[Khoảng tin cậy của chênh lệch tỷ số Sharpe]{Chênh lệch tỷ số Sharpe giữa mô hình đề xuất (trung bình các hạt giống) và các chiến lược khác: khoảng tin cậy 95\% (KTC) và giá trị $p$ một phía từ bootstrap khối dừng}
 \label{tab:bootstrap}
 \begin{adjustbox}{max width=\textwidth}\input{tables/bootstrap}\end{adjustbox}
 \end{table}
@@ -501,7 +501,7 @@ Phí 10 điểm cơ bản dùng trong huấn luyện thấp hơn chi phí thực
 \begin{table}[ht]
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
-\caption{Tỷ số Sharpe theo mức phí giao dịch (trọng số giữ nguyên, chỉ tính lại chi phí)}
+\caption[Tỷ số Sharpe theo mức phí giao dịch]{Tỷ số Sharpe theo mức phí giao dịch (trọng số giữ nguyên, chỉ tính lại chi phí)}
 \label{tab:costs}
 \begin{adjustbox}{max width=\textwidth}\input{tables/costs}\end{adjustbox}
 \end{table}
@@ -519,7 +519,7 @@ Câu hỏi nghiên cứu chính của luận văn là liệu mô hình lai GNN +
 
 \begin{table}[ht]
 \centering\small
-\caption{Tổng hợp đánh giá tính khả thi}
+\caption[Tổng hợp đánh giá tính khả thi]{Tổng hợp đánh giá tính khả thi}
 \label{tab:feasibility}
 \begin{tabularx}{\textwidth}{@{}p{3.2cm}Xp{2.3cm}@{}}
 \toprule
