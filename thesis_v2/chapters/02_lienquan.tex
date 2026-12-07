@@ -89,6 +89,54 @@ GNN + RL \cite{soleymani2021,sun2024cikm,li2025alphagat} & Có, có thể độn
 \end{tabularx}
 \end{table}
 
+\subsection{Bảng tổng hợp các nghiên cứu liên quan}
+
+Bảng~\ref{tab:rwlist} liệt kê các nghiên cứu tiêu biểu đã điểm qua trong chương, theo bốn tiêu chí: mô hình hoặc phương pháp chính, cách biểu diễn quan hệ giữa các tài sản, đầu ra của mô hình (dự báo, xếp hạng hay quyết định phân bổ), và đánh giá ưu điểm cũng như hạn chế đối với bài toán của luận văn. Dòng cuối đặt luận văn trong cùng khung so sánh.
+
+{\small
+\begin{longtable}{@{}p{2.6cm}p{3.1cm}p{2.7cm}p{2.2cm}p{4.4cm}@{}}
+\caption{Tổng hợp các nghiên cứu liên quan và đánh giá đối với bài toán của luận văn}\label{tab:rwlist}\\
+\toprule
+Nghiên cứu & Phương pháp chính & Quan hệ giữa tài sản & Đầu ra & Ưu điểm / hạn chế \\
+\midrule
+\endfirsthead
+\toprule
+Nghiên cứu & Phương pháp chính & Quan hệ giữa tài sản & Đầu ra & Ưu điểm / hạn chế \\
+\midrule
+\endhead
+\multicolumn{5}{@{}l}{\textit{Phương pháp truyền thống}} \\
+Markowitz \cite{markowitz1952} & Trung bình--phương sai & Hiệp phương sai mẫu (tuyến tính) & Phân bổ một kỳ & Nền tảng lý thuyết; khuếch đại sai số ước lượng \cite{michaud1989} \\
+Ledoit, Wolf \cite{ledoit2004} & Hiệp phương sai co rút & Tuyến tính, co rút về ma trận đích & Phân bổ một kỳ & Ổn định hơn khi nhiều tài sản; vẫn tuyến tính, tĩnh \\
+DeMiguel và cộng sự \cite{demiguel2009} & So sánh 14 mô hình với $1/N$ & -- & Phân bổ & Không mô hình nào vượt $1/N$ nhất quán; $1/N$ là mốc bắt buộc \\
+Gârleanu, Pedersen \cite{garleanu2013} & Trung bình--phương sai nhiều kỳ & Tuyến tính & Phân bổ nhiều kỳ có chi phí & Tính chi phí giao dịch; giả định mô hình tuyến tính \\
+\multicolumn{5}{@{}l}{\textit{Học sâu và học tăng cường không dùng đồ thị}} \\
+Fischer, Krauss \cite{fischer2018} & LSTM & Không mô hình hóa & Dự báo hướng & Hơn rừng ngẫu nhiên, mạng sâu, hồi quy logistic; lợi thế giảm cuối mẫu \\
+Zhang và cộng sự \cite{zhang2020} & Mạng sâu tối ưu Sharpe trực tiếp & Không tường minh & Phân bổ & Tránh khuếch đại sai số dự báo; không dùng quan hệ giữa tài sản \\
+Jiang và cộng sự \cite{jiang2017} & RL sâu, kiến trúc EIIE & Không tường minh (mạng dùng chung) & Phân bổ có chi phí & Không phụ thuộc số và thứ tự tài sản; bỏ qua quan hệ giữa tài sản \\
+Liu và cộng sự \cite{liu2020finrl} & Thư viện FinRL & -- & Giao dịch, phân bổ & Chuẩn hóa môi trường và thuật toán; không chuyên về quan hệ \\
+Ngo và cộng sự \cite{ngo2023} & So sánh RL, học sâu, mô hình truyền thống & -- & Phân bổ & Một trong số ít nghiên cứu trên thị trường cận biên \\
+\multicolumn{5}{@{}l}{\textit{Mạng nơ-ron đồ thị cho dự báo và xếp hạng}} \\
+Chen và cộng sự \cite{chen2018} & GCN & Quan hệ sở hữu & Dự báo giá & Dùng quan hệ định sẵn; dừng ở dự báo \\
+Feng và cộng sự \cite{feng2019} & RNN + tích chập đồ thị theo thời gian & Ngành, quan hệ doanh nghiệp & Xếp hạng & Cần dữ liệu quan hệ chuẩn hóa; dừng ở xếp hạng \\
+Kim và cộng sự \cite{kim2019} & HATS (chú ý đồ thị phân cấp) & Nhiều loại quan hệ & Dự báo biến động & Chọn lọc quan hệ; dừng ở dự báo \\
+Matsunaga và cộng sự \cite{matsunaga2019} & GNN, đánh giá cửa sổ trượt & Đồ thị giữa các cổ phiếu & Dự báo & Nhấn mạnh đánh giá qua nhiều giai đoạn \\
+\multicolumn{5}{@{}l}{\textit{Mô hình lai đồ thị và học tăng cường}} \\
+Soleymani, Paquet \cite{soleymani2021} & DeepPocket: tự mã hóa + GCN + actor--critic & Đồ thị giữa các tài sản & Phân bổ & Kết hợp biểu diễn quan hệ và quyết định \\
+Ekmekcioğlu, Pınar \cite{ekmekcioglu2023} & GNN cho tối ưu danh mục sâu & Đồ thị giữa các tài sản & Phân bổ & Tối ưu trực tiếp trên biểu diễn đồ thị \\
+Sun, Wei, Yang \cite{sun2024graphsage} & GraphSAGE + RL sâu & Đồ thị giữa các tài sản & Phân bổ & Tổng hợp lân cận có thể mở rộng \\
+Sun và cộng sự \cite{sun2024cikm} & RL trên đồ thị động & Quan hệ dài hạn và ngắn hạn & Phân bổ & Xét hai thang thời gian của quan hệ \\
+Ma, Nan \cite{ma2024} & GNN + RL & Tương quan miền thời gian--tần số & Phân bổ & Quan hệ đa tần số \\
+Bian và cộng sự \cite{bian2024} & Đồ thị động + RL & Quan hệ từ tin tức & Phân bổ & Cần dữ liệu văn bản \\
+Salamai \cite{salamai2024} & Học theo chương trình + đồ thị & Đồ thị giữa các tài sản & Phân bổ & Cải thiện quá trình huấn luyện \\
+Li, Zhang, Wang \cite{li2025alphagat} & AlphaGAT: GAT, học hai giai đoạn & Chú ý đồ thị & Lựa chọn danh mục & Thích nghi với thay đổi thị trường \\
+\midrule
+\textbf{Luận văn} & Transformer + GAT + PPO, phần thưởng DSR & Tương quan dài hạn 250 phiên (so với 60 phiên) & Phân bổ có chi phí, tập cổ phiếu thay đổi & Kiểm chứng quan hệ dài hạn bằng dữ liệu; 10 hạt giống, cuốn chiếu 6 năm, bootstrap, đối chứng không học; áp dụng cho Việt Nam \\
+\bottomrule
+\end{longtable}
+}
+
+Hai nhận xét rút ra từ Bảng~\ref{tab:rwlist}. Thứ nhất, các phương pháp dựa trên đồ thị cho dự báo và xếp hạng chưa chuyển sang quyết định phân bổ có chi phí, trong khi các phương pháp học tăng cường không dùng đồ thị lại bỏ qua quan hệ giữa các tài sản; nhóm lai kết hợp được cả hai. Thứ hai, trong nhóm lai, nguồn gốc của đồ thị rất đa dạng (quan hệ định sẵn, tương quan đa tần số, tin tức, hai thang thời gian), nhưng việc kiểm chứng trực tiếp bằng dữ liệu rằng quan hệ dùng làm đồ thị có bền vững hay không, và so sánh có kiểm soát giữa các thang thời gian, chưa được chú trọng -- đây là điểm luận văn tập trung vào.
+
 \subsection{Khoảng trống nghiên cứu và định hướng của luận văn}
 
 Từ tổng quan trên, có thể rút ra ba khoảng trống liên quan trực tiếp đến đề tài.

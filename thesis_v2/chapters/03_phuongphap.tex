@@ -8,10 +8,10 @@ Chương này trình bày phương pháp theo bốn bước như trong bài báo
 
 Hình~\ref{fig:pipeline} minh họa luồng xử lý tại một ngày quyết định $t$. Từ bảng dữ liệu dạng dài (mỗi dòng là một cặp ngày--cổ phiếu), mô hình thực hiện năm bước:
 \begin{enumerate}[leftmargin=1.6cm]
-  \item \textit{Dựng ảnh chụp thị trường.} Cắt cửa sổ $T=60$ phiên ngay trước $t$ để tạo ten-xơ đặc trưng $X_t\in\R^{N\times T\times F}$ và mặt nạ đủ điều kiện $m_t\in\{0,1\}^N$.
-  \item \textit{Mã hóa thời gian.} Bộ mã hóa Transformer biến chuỗi của mỗi cổ phiếu thành một véc-tơ $h_i\in\R^{64}$, trả lời câu hỏi ``mỗi cổ phiếu gần đây trông như thế nào''.
-  \item \textit{Xây dựng đồ thị.} Ma trận kề $A_t$ được tính từ tương quan lợi suất dài hạn (250 phiên trước $t$), trả lời câu hỏi ``cổ phiếu nào liên quan đến cổ phiếu nào''.
-  \item \textit{Lan truyền trên đồ thị.} Mạng GAT hai tầng tổng hợp thông tin từ các cổ phiếu lân cận để tạo biểu diễn $z_i\in\R^{64}$ -- trạng thái của tác tử.
+  \item \textit{Dựng ảnh chụp thị trường.} Cắt cửa sổ $T$ phiên ngay trước $t$ để tạo ten-xơ đặc trưng $X_t\in\R^{N\times T\times F}$ và mặt nạ đủ điều kiện $m_t\in\{0,1\}^N$.
+  \item \textit{Mã hóa thời gian.} Bộ mã hóa Transformer biến chuỗi của mỗi cổ phiếu thành một véc-tơ $h_i\in\R^{D}$, trả lời câu hỏi ``mỗi cổ phiếu gần đây trông như thế nào''.
+  \item \textit{Xây dựng đồ thị.} Ma trận kề $A_t$ được tính từ tương quan lợi suất dài hạn ($T_c$ phiên trước $t$, với $T_c\gg T$), trả lời câu hỏi ``cổ phiếu nào liên quan đến cổ phiếu nào''.
+  \item \textit{Lan truyền trên đồ thị.} Mạng GAT hai tầng tổng hợp thông tin từ các cổ phiếu lân cận để tạo biểu diễn $z_i\in\R^{D}$ -- trạng thái của tác tử.
   \item \textit{Ra quyết định.} Tác tử PPO chấm điểm từng cổ phiếu, sinh véc-tơ tỷ trọng trên đơn hình; véc-tơ này được chiếu về tập danh mục khả thi (tối đa $K$ mã, mỗi mã không quá $w_{\max}$).
 \end{enumerate}
 Ba khối có tham số -- bộ mã hóa, mạng đồ thị và tác tử -- được huấn luyện đồng thời bằng một hàm mất mát PPO duy nhất, không có hàm mất mát dự báo phụ trợ.
@@ -23,11 +23,11 @@ Ba khối có tham số -- bộ mã hóa, mạng đồ thị và tác tử -- đ
   data/.style={box, fill=black!6}, arr/.style={-{Stealth[length=2mm]}, semithick}]
   % hàng trên
   \node[data] (df)   at (0,0)     {Bảng dữ liệu\\(ngày $\times$ cổ phiếu)};
-  \node[box]  (snap) at (4.2,0)   {Ảnh chụp tại $t$\\$X_t\in\R^{N\times 60\times 19}$, $m_t$};
-  \node[box]  (enc)  at (8.4,0)   {Bộ mã hóa Transformer\\$h_i\in\R^{64}$};
-  \node[box]  (gat)  at (12.6,0)  {GAT hai tầng\\$z_i\in\R^{64}$};
+  \node[box]  (snap) at (4.2,0)   {Ảnh chụp tại $t$\\$X_t\in\R^{N\times T\times F}$, $m_t$};
+  \node[box]  (enc)  at (8.4,0)   {Bộ mã hóa Transformer\\$h_i\in\R^{D}$};
+  \node[box]  (gat)  at (12.6,0)  {GAT hai tầng\\$z_i\in\R^{D}$};
   % hàng giữa
-  \node[box]  (adj)  at (4.2,-2.6)  {Đồ thị tương quan dài hạn\\$A_t$: $|\rho_{ij}|\ge 0{,}30$, 250 phiên};
+  \node[box]  (adj)  at (4.2,-2.6)  {Đồ thị tương quan dài hạn\\$A_t$: $|\rho_{ij}|\ge \tau$, $T_c$ phiên};
   \node[box]  (agent) at (12.6,-2.6) {Tác tử PPO\\actor: $\alpha_i\rightarrow$ Dirichlet\\critic: $V(s_t)$};
   % hàng dưới
   \node[box]  (proj) at (8.4,-5.2)  {Chiếu ràng buộc\\top-$K$, trần $w_{\max}$};
@@ -50,7 +50,7 @@ Ba khối có tham số -- bộ mã hóa, mạng đồ thị và tác tử -- đ
 
 \textit{Trạng thái} tại bước $t$ là ma trận biểu diễn $Z_t\in\R^{N\times D}$ cùng mặt nạ $m_t$. \textit{Hành động} là véc-tơ tỷ trọng $w_t$ trên các mã đủ điều kiện.
 
-\textit{Actor} là một mạng hai tầng (64 đơn vị ẩn, kích hoạt ReLU) áp dụng riêng rẽ cho từng cổ phiếu với tham số dùng chung, cho một điểm số vô hướng $u_i$; điểm số được biến đổi thành tham số tập trung dương
+\textit{Actor} là một mạng hai tầng ($D$ đơn vị ẩn, kích hoạt ReLU) áp dụng riêng rẽ cho từng cổ phiếu với tham số dùng chung, cho một điểm số vô hướng $u_i$; điểm số được biến đổi thành tham số tập trung dương
 \begin{equation}
 \alpha_i=\softplus(u_i)+10^{-3}.
 \label{eq:alpha}
@@ -66,9 +66,9 @@ Khi huấn luyện, $w_t$ được lấy mẫu từ phân phối này để khá
 \begin{equation}
 V_\phi(s_t)=g_\phi\Big(\frac{1}{N_t}\sum_{i:\,m_{t,i}=1}z_i\Big),
 \end{equation}
-với $g_\phi$ là mạng hai tầng có 64 đơn vị ẩn. Actor và critic có tổng cộng 8.450 tham số; toàn bộ mô hình có khoảng 122,6 nghìn tham số.
+với $g_\phi$ là mạng hai tầng có $D$ đơn vị ẩn.
 
-\textit{Những gì trạng thái không chứa.} Trạng thái chỉ gồm thông tin thị trường; nó \emph{không} chứa tỷ trọng đang nắm giữ $\tilde w_{t-1}$ và không chứa các mô-men trượt $A_{t-1},B_{t-1}$ của tỷ số Sharpe vi phân (Mục~\ref{sec:reward}). Đây là lựa chọn giữ nguyên từ cấu hình của bài báo \cite{tran2026dynamic}, với hai lý do: actor chấm điểm từng mã bằng cùng một mạng nên chính sách hoàn toàn được xác định bởi đặc điểm của cổ phiếu và quan hệ giữa chúng, dễ diễn giải; và với khoảng 80 bước huấn luyện, thêm các biến phụ thuộc lịch sử của chính tác tử làm bài toán học khó hơn. Cái giá của lựa chọn này cần được nêu rõ. Thứ nhất, phí giao dịch phụ thuộc vào $\tilde w_{t-1}$ nhưng tác tử không quan sát được $\tilde w_{t-1}$, nên về cấu trúc nó không thể chủ động giảm luân chuyển khi phí cao; phí chỉ tác động gián tiếp qua phần thưởng. Thực nghiệm khớp với nhận định này: khi huấn luyện với phí cao hơn, mức luân chuyển không giảm (Mục~\ref{sec:rlimprove}), và mức luân chuyển thấp của mô hình đề xuất đến từ độ ổn định của đồ thị dài hạn chứ không phải do tác tử học được. Thứ hai, phần thưởng DSR phụ thuộc vào $A_{t-1},B_{t-1}$, nên khi thiếu chúng bài toán chỉ quan sát được một phần; ảnh hưởng này nhỏ hơn vì với $\eta=0{,}01$ và giai đoạn làm nóng, các mô-men thay đổi rất chậm. Đưa $\tilde w_{t-1,i}$ vào như một đặc trưng của từng mã là hướng mở rộng trực tiếp (Mục~\ref{sec:caitien}).
+\textit{Những gì trạng thái không chứa.} Trạng thái chỉ gồm thông tin thị trường; nó \emph{không} chứa tỷ trọng đang nắm giữ $\tilde w_{t-1}$ và không chứa các mô-men trượt $A_{t-1},B_{t-1}$ của tỷ số Sharpe vi phân (Mục~\ref{sec:reward}). Đây là lựa chọn giữ nguyên từ cấu hình của bài báo \cite{tran2026dynamic}, với hai lý do: actor chấm điểm từng mã bằng cùng một mạng nên chính sách hoàn toàn được xác định bởi đặc điểm của cổ phiếu và quan hệ giữa chúng, dễ diễn giải; và với khoảng 80 bước huấn luyện, thêm các biến phụ thuộc lịch sử của chính tác tử làm bài toán học khó hơn. Cái giá của lựa chọn này cần được nêu rõ. Thứ nhất, phí giao dịch phụ thuộc vào $\tilde w_{t-1}$ nhưng tác tử không quan sát được $\tilde w_{t-1}$, nên về cấu trúc nó không thể chủ động giảm luân chuyển khi phí cao; phí chỉ tác động gián tiếp qua phần thưởng. Thực nghiệm khớp với nhận định này: khi huấn luyện với phí cao hơn, mức luân chuyển không giảm (Mục~\ref{sec:rlimprove}), và mức luân chuyển thấp của mô hình đề xuất đến từ độ ổn định của đồ thị dài hạn chứ không phải do tác tử học được. Thứ hai, phần thưởng DSR phụ thuộc vào $A_{t-1},B_{t-1}$, nên khi thiếu chúng bài toán chỉ quan sát được một phần; ảnh hưởng này nhỏ hơn vì với $\eta$ nhỏ và giai đoạn làm nóng, các mô-men thay đổi rất chậm. Đưa $\tilde w_{t-1,i}$ vào như một đặc trưng của từng mã là hướng mở rộng trực tiếp (phần Hướng nghiên cứu tiếp theo trong Kết luận).
 
 \subsection{Chiếu về tập danh mục khả thi}
 \label{sec:projection}
@@ -104,14 +104,14 @@ A_{ij}(t)=
 \end{cases}
 \label{eq:adj}
 \end{equation}
-với ngưỡng $\tau=0{,}30$. Ngưỡng $\tau$ loại các tương quan yếu vốn chủ yếu là nhiễu ước lượng. Các cạnh nối tới cổ phiếu không đủ điều kiện bị loại bỏ:
+với ngưỡng $\tau\in(0,1)$. Ngưỡng $\tau$ loại các tương quan yếu vốn chủ yếu là nhiễu ước lượng. Các cạnh nối tới cổ phiếu không đủ điều kiện bị loại bỏ:
 \begin{equation}
 \bar A_{ij}(t)=A_{ij}(t)\,m_{t,i}\,m_{t,j},
 \label{eq:maskadj}
 \end{equation}
 nên các nút này bị cô lập và không tham gia truyền thông điệp.
 
-Độ dài cửa sổ $T_c$ quyết định đồ thị phản ánh quan hệ ở thang thời gian nào. \textbf{Cấu hình chính của luận văn dùng $T_c=250$ phiên}, tương đương một năm giao dịch, và gọi đồ thị thu được là \emph{đồ thị tương quan dài hạn}. Trong những tháng đầu của mẫu, khi lịch sử chưa đủ 250 phiên, toàn bộ số phiên sẵn có được sử dụng. Đồ thị vẫn được ước lượng lại tại mỗi ngày quyết định, nhưng vì hai cửa sổ liên tiếp trùng nhau hơn 90\% số phiên nên cấu trúc của nó thay đổi chậm. Để đối chứng, luận văn xét \emph{đồ thị ngắn hạn} với $T_c=60$ phiên, trùng với cửa sổ đặc trưng.
+Độ dài cửa sổ $T_c$ quyết định đồ thị phản ánh quan hệ ở thang thời gian nào. \textbf{Cấu hình chính của luận văn chọn $T_c$ tương đương khoảng một năm giao dịch} ($T_c\gg T$) và gọi đồ thị thu được là \emph{đồ thị tương quan dài hạn}. Trong những tháng đầu của mẫu, khi lịch sử chưa đủ $T_c$ phiên, toàn bộ số phiên sẵn có được sử dụng. Đồ thị vẫn được ước lượng lại tại mỗi ngày quyết định, nhưng vì hai cửa sổ liên tiếp trùng nhau phần lớn số phiên nên cấu trúc của nó thay đổi chậm. Để đối chứng, luận văn xét \emph{đồ thị ngắn hạn} với $T_c=T$, tức trùng với cửa sổ đặc trưng.
 
 \subsection{Quan hệ tương quan dài hạn có cấu trúc theo nhóm}
 \label{sec:groups}
@@ -204,34 +204,34 @@ Tóm lại, ba phân tích trên cung cấp cơ sở dữ liệu cho lựa chọ
 \subsection{Bộ mã hóa thời gian}
 \label{sec:encoder}
 
-Bộ mã hóa ánh xạ chuỗi đặc trưng của mỗi cổ phiếu, $\tilde X_t[i]\in\R^{T\times F}$, thành một véc-tơ $h_i\in\R^{D}$ với $D=64$. Cùng một bộ tham số được dùng cho mọi cổ phiếu; chiều $N$ đóng vai trò chiều lô. Các bước xử lý như sau:
+Bộ mã hóa ánh xạ chuỗi đặc trưng của mỗi cổ phiếu, $\tilde X_t[i]\in\R^{T\times F}$, thành một véc-tơ $h_i\in\R^{D}$. Cùng một bộ tham số được dùng cho mọi cổ phiếu; chiều $N$ đóng vai trò chiều lô. Các bước xử lý như sau:
 \begin{enumerate}[leftmargin=1.6cm]
-  \item \textit{Chiếu đầu vào:} mỗi véc-tơ 19 chiều được chiếu tuyến tính lên không gian 64 chiều.
+  \item \textit{Chiếu đầu vào:} mỗi véc-tơ $F$ chiều được chiếu tuyến tính lên không gian $D$ chiều.
   \item \textit{Mã hóa vị trí:} cộng mã hóa vị trí dạng sin theo công thức~\eqref{eq:pe}, sau đó áp dụng dropout.
-  \item \textit{Hai tầng Transformer:} mỗi tầng theo cấu trúc pre-norm~\eqref{eq:prenorm} với 4 đầu chú ý, mạng truyền thẳng 256 chiều và dropout $0{,}1$; phép chú ý dùng mặt nạ nhân quả nên biểu diễn tại phiên $s_k$ chỉ phụ thuộc vào các phiên $s_1,\dots,s_k$.
-  \item \textit{Gộp theo thời gian:} lấy trung bình biểu diễn trên 60 phiên.
+  \item \textit{Hai tầng Transformer:} mỗi tầng theo cấu trúc pre-norm~\eqref{eq:prenorm} với $n_a$ đầu chú ý, mạng truyền thẳng $d_{\mathrm{ff}}$ chiều và tỷ lệ dropout $p$; phép chú ý dùng mặt nạ nhân quả nên biểu diễn tại phiên $s_k$ chỉ phụ thuộc vào các phiên $s_1,\dots,s_k$.
+  \item \textit{Gộp theo thời gian:} lấy trung bình biểu diễn trên $T$ phiên.
   \item \textit{Chiếu đầu ra:} một tầng tuyến tính và chuẩn hóa theo tầng cho $h_i$.
 \end{enumerate}
 Sau cùng, biểu diễn của các cổ phiếu không đủ điều kiện được đặt bằng không: $h_i\leftarrow m_{t,i}\,h_i$.
 
-Vì toàn bộ cửa sổ đã nằm trước ngày quyết định, mặt nạ nhân quả ở đây không nhằm ngăn rò rỉ thông tin tương lai mà đóng vai trò một thiên kiến quy nạp: nó buộc mô hình xử lý chuỗi theo chiều thời gian. Bộ mã hóa Transformer có 105.536 tham số. Để phục vụ phép loại bỏ thành phần, luận văn cài đặt thêm hai bộ mã hóa hồi quy có cùng giao diện: LSTM hai tầng với 128 đơn vị ẩn (241.088 tham số) và GRU có cấu trúc tương đương (183.232 tham số), trong đó trạng thái ẩn cuối cùng của tầng trên được chiếu về 64 chiều.
+Vì toàn bộ cửa sổ đã nằm trước ngày quyết định, mặt nạ nhân quả ở đây không nhằm ngăn rò rỉ thông tin tương lai mà đóng vai trò một thiên kiến quy nạp: nó buộc mô hình xử lý chuỗi theo chiều thời gian. Bộ mã hóa Transformer có 105.536 tham số. Để phục vụ phép loại bỏ thành phần, luận văn cài đặt thêm hai bộ mã hóa hồi quy có cùng giao diện: LSTM hai tầng với 128 đơn vị ẩn (241.088 tham số) và GRU có cấu trúc tương đương (183.232 tham số), trong đó trạng thái ẩn cuối cùng của tầng trên được chiếu về $D$ chiều.
 
-\textit{Lý do chọn Transformer.} Lựa chọn Transformer làm bộ mã hóa chính dựa trên ba cân nhắc, không dựa trên kết quả kiểm tra. (i) \emph{Đặc điểm dữ liệu:} cửa sổ 60 phiên trộn các đặc trưng thay đổi hằng ngày (giá, khối lượng, chỉ báo kỹ thuật) với các đặc trưng hầu như không đổi trong cửa sổ (chỉ số tài chính quý, biến vĩ mô tháng). Cơ chế tự chú ý cho phép mỗi bước truy cập trực tiếp mọi bước trước đó và gán trọng số khác nhau cho từng phiên, trong khi mạng hồi quy phải truyền thông tin qua 60 bước tuần tự. (ii) \emph{Độ phức tạp mô hình:} với cùng chiều đầu ra, bộ mã hóa Transformer có 105,5 nghìn tham số, chưa bằng một nửa LSTM (241,1 nghìn) và GRU (183,2 nghìn); với chỉ khoảng 80 quyết định hằng tháng để huấn luyện, số tham số nhỏ hơn là một lợi thế về khả năng tổng quát hóa. (iii) \emph{Tính kế thừa:} cấu hình Transformer + GAT + PPO là cấu hình đã được công bố trong \cite{tran2026dynamic}, nên giữ bộ mã hóa này cho phép đối chiếu trực tiếp với bài báo. Kết quả thực nghiệm (Mục~\ref{sec:ablation}) cho thấy, khi so sánh với cùng 10 hạt giống qua ba bài kiểm tra, LSTM và Transformer có tỷ số Sharpe không phân biệt được; Transformer ổn định hơn giữa các lần huấn luyện và có mức luân chuyển thấp hơn. Luận văn vì vậy không cho rằng Transformer vượt trội về hiệu quả; nó được giữ vì gọn hơn và ổn định hơn.
+\textit{Lý do chọn Transformer.} Lựa chọn Transformer làm bộ mã hóa chính dựa trên ba cân nhắc, không dựa trên kết quả kiểm tra. (i) \emph{Đặc điểm dữ liệu:} cửa sổ $T$ phiên trộn các đặc trưng thay đổi hằng ngày (giá, khối lượng, chỉ báo kỹ thuật) với các đặc trưng hầu như không đổi trong cửa sổ (chỉ số tài chính quý, biến vĩ mô tháng). Cơ chế tự chú ý cho phép mỗi bước truy cập trực tiếp mọi bước trước đó và gán trọng số khác nhau cho từng phiên, trong khi mạng hồi quy phải truyền thông tin qua $T$ bước tuần tự. (ii) \emph{Độ phức tạp mô hình:} với cùng chiều đầu ra, bộ mã hóa Transformer có 105,5 nghìn tham số, chưa bằng một nửa LSTM (241,1 nghìn) và GRU (183,2 nghìn); với chỉ khoảng 80 quyết định hằng tháng để huấn luyện, số tham số nhỏ hơn là một lợi thế về khả năng tổng quát hóa. (iii) \emph{Tính kế thừa:} cấu hình Transformer + GAT + PPO là cấu hình đã được công bố trong \cite{tran2026dynamic}, nên giữ bộ mã hóa này cho phép đối chiếu trực tiếp với bài báo. Kết quả thực nghiệm (Mục~\ref{sec:ablation}) cho thấy, khi so sánh với cùng 10 hạt giống qua ba bài kiểm tra, LSTM và Transformer có tỷ số Sharpe không phân biệt được; Transformer ổn định hơn giữa các lần huấn luyện và có mức luân chuyển thấp hơn. Luận văn vì vậy không cho rằng Transformer vượt trội về hiệu quả; nó được giữ vì gọn hơn và ổn định hơn.
 
 \subsection{Mạng chú ý đồ thị}
 \label{sec:gat}
 
 Mạng đồ thị nhận ma trận biểu diễn $H=[h_1,\dots,h_N]\T$ và ma trận kề đã lọc $\bar A_t$, trả về $Z=[z_1,\dots,z_N]\T$. Luận văn tự cài đặt GAT ở dạng ma trận đặc, phù hợp với đồ thị có vài trăm nút và mật độ cao.
 
-\textit{Tầng thứ nhất} dùng $4$ đầu chú ý, mỗi đầu có 16 chiều, tính theo các công thức~\eqref{eq:gat-e}--\eqref{eq:gat-h}; kết quả của các đầu được ghép nối thành véc-tơ 64 chiều và đưa qua hàm kích hoạt ELU:
+\textit{Tầng thứ nhất} dùng $n_a$ đầu chú ý, mỗi đầu có $D/n_a$ chiều, tính theo các công thức~\eqref{eq:gat-e}--\eqref{eq:gat-h}; kết quả của các đầu được ghép nối thành véc-tơ $D$ chiều và đưa qua hàm kích hoạt ELU:
 \begin{equation}
-h_i^{(1)}=\ELU\Big(\big\Vert_{k=1}^{4}\sum_{j\in\mathcal{N}(i)}\alpha_{ij}^{(k)}W^{(k)}h_j\Big).
+h_i^{(1)}=\ELU\Big(\big\Vert_{k=1}^{n_a}\sum_{j\in\mathcal{N}(i)}\alpha_{ij}^{(k)}W^{(k)}h_j\Big).
 \end{equation}
-\textit{Tầng thứ hai} dùng một đầu chú ý với 64 chiều đầu ra, theo sau là chuẩn hóa theo tầng:
+\textit{Tầng thứ hai} dùng một đầu chú ý với $D$ chiều đầu ra, theo sau là chuẩn hóa theo tầng:
 \begin{equation}
 z_i=\LN\Big(\sum_{j\in\mathcal{N}(i)}\alpha_{ij}'\,W'h_j^{(1)}\Big).
 \end{equation}
-Hệ số dốc của LeakyReLU là $0{,}2$ và dropout $0{,}1$ được áp dụng lên các hệ số chú ý. Với hai tầng, biểu diễn của mỗi cổ phiếu tích hợp thông tin từ các cổ phiếu cách nó tối đa hai bước trên đồ thị. Biểu diễn của các nút không đủ điều kiện được đặt bằng không ở đầu ra.
+LeakyReLU dùng hệ số dốc chuẩn và dropout tỷ lệ $p$ được áp dụng lên các hệ số chú ý. Với hai tầng, biểu diễn của mỗi cổ phiếu tích hợp thông tin từ các cổ phiếu cách nó tối đa hai bước trên đồ thị. Biểu diễn của các nút không đủ điều kiện được đặt bằng không ở đầu ra.
 
 Như đã lưu ý ở Phụ lục~\ref{ch:lythuyet}, trong cài đặt này ma trận kề dài hạn chỉ xác định tập lân cận $\mathcal{N}(i)=\{j:\bar A_{ij}\ne0\}$; độ lớn $|\rho_{ij}|$ không tham gia trực tiếp vào hệ số chú ý. Mạng GAT có 8.576 tham số.
 
@@ -245,11 +245,11 @@ Như đã lưu ý ở Phụ lục~\ref{ch:lythuyet}, trong cài đặt này ma t
 
 Lợi suất ròng của bước $t$ được tính theo~\eqref{eq:netret} với danh mục thực thi:
 \begin{equation}
-r_t=\tilde w_t\T R_t-c\,\lVert\tilde w_t-\tilde w_{t-1}\rVert_1,\qquad c=10\ \text{điểm cơ bản},
+r_t=\tilde w_t\T R_t-c\,\lVert\tilde w_t-\tilde w_{t-1}\rVert_1,
 \end{equation}
-trong đó $R_t$ là véc-tơ lợi suất nắm giữ trong kỳ, $\tilde w_{t-1}$ là danh mục \emph{mục tiêu} của kỳ trước (không tính phần trôi theo giá; Mục~\ref{sec:drift} cho thấy cách tính theo tỷ trọng đã trôi chỉ làm luân chuyển tăng khoảng 0,03--0,04 mỗi kỳ và không đổi kết luận) và $\tilde w_0=0$, tức kỳ đầu tiên chịu phí mua toàn bộ danh mục. Lợi suất nắm giữ của mỗi mã là tổng lợi suất logarit của các phiên \emph{có dữ liệu} trong kỳ, đổi sang lợi suất đơn; phiên thiếu dữ liệu (ví dụ do tạm ngừng giao dịch) được bỏ qua, và nếu một mã không có dữ liệu giá nào trong kỳ thì lợi suất của nó được gán bằng không. Đây là một giả định đơn giản hóa: nếu một mã bị ngừng giao dịch hoặc hủy niêm yết khi đang nắm giữ, tổn thất thật (không bán được, hoặc giá khi giao dịch trở lại thấp hơn) không được phản ánh. Vì chỉ các mã đủ điều kiện -- có dữ liệu ở ít nhất 20\% số phiên trong cửa sổ và vốn hóa trên 5.000 tỷ đồng -- mới được chọn, trường hợp này hiếm, nhưng nó thuộc cùng nhóm thiên lệch với thiên lệch kẻ sống sót nêu ở Mục~\ref{sec:hanche}. Phần thưởng là tỷ số Sharpe vi phân~\eqref{eq:dsr} của chuỗi $r_t$ với $\eta=0{,}01$. Công thức~\eqref{eq:dsr} có mẫu số là lũy thừa $3/2$ của phương sai trượt, nên nếu các mô-men $A$, $B$ được khởi tạo từ quá ít quan sát thì $D_t$ nhận giá trị rất lớn ở đầu quỹ đạo và lấn át tín hiệu học của cả quỹ đạo. Vì vậy luận văn dùng một giai đoạn \emph{làm nóng} gồm 12 bước đầu của mỗi quỹ đạo (một năm): trong giai đoạn này $A$ và $B$ được cập nhật bằng trung bình cộng thông thường và phần thưởng bằng không; từ bước thứ 13, $A$, $B$ được cập nhật theo~\eqref{eq:dsr-ab} và phần thưởng là $D_t$. Khi phương sai trượt nhỏ hơn ngưỡng số học, phần thưởng được đặt bằng không. Cuối cùng, phần thưởng được cắt về đoạn $[-5,5]$:
+trong đó $c$ là tỷ lệ phí giao dịch trên giá trị luân chuyển, $R_t$ là véc-tơ lợi suất nắm giữ trong kỳ, $\tilde w_{t-1}$ là danh mục \emph{mục tiêu} của kỳ trước (không tính phần trôi theo giá; Mục~\ref{sec:drift} cho thấy cách tính theo tỷ trọng đã trôi chỉ làm luân chuyển tăng khoảng 0,03--0,04 mỗi kỳ và không đổi kết luận) và $\tilde w_0=0$, tức kỳ đầu tiên chịu phí mua toàn bộ danh mục. Lợi suất nắm giữ của mỗi mã là tổng lợi suất logarit của các phiên \emph{có dữ liệu} trong kỳ, đổi sang lợi suất đơn; phiên thiếu dữ liệu (ví dụ do tạm ngừng giao dịch) được bỏ qua, và nếu một mã không có dữ liệu giá nào trong kỳ thì lợi suất của nó được gán bằng không. Đây là một giả định đơn giản hóa: nếu một mã bị ngừng giao dịch hoặc hủy niêm yết khi đang nắm giữ, tổn thất thật (không bán được, hoặc giá khi giao dịch trở lại thấp hơn) không được phản ánh. Vì chỉ các mã đủ điều kiện -- thỏa điều kiện tối thiểu về dữ liệu và vốn hóa (Mục~\ref{sec:universe}) -- mới được chọn, trường hợp này hiếm, nhưng nó thuộc cùng nhóm thiên lệch với thiên lệch kẻ sống sót nêu ở phần Hạn chế trong Kết luận. Phần thưởng là tỷ số Sharpe vi phân~\eqref{eq:dsr} của chuỗi $r_t$ với hệ số thích nghi $\eta$. Công thức~\eqref{eq:dsr} có mẫu số là lũy thừa $3/2$ của phương sai trượt, nên nếu các mô-men $A$, $B$ được khởi tạo từ quá ít quan sát thì $D_t$ nhận giá trị rất lớn ở đầu quỹ đạo và lấn át tín hiệu học của cả quỹ đạo. Vì vậy luận văn dùng một giai đoạn \emph{làm nóng} gồm $L_w$ bước đầu của mỗi quỹ đạo (tương ứng khoảng một năm): trong giai đoạn này $A$ và $B$ được cập nhật bằng trung bình cộng thông thường và phần thưởng bằng không; từ bước thứ $L_w+1$, $A$, $B$ được cập nhật theo~\eqref{eq:dsr-ab} và phần thưởng là $D_t$. Khi phương sai trượt nhỏ hơn ngưỡng số học, phần thưởng được đặt bằng không. Cuối cùng, phần thưởng được cắt về đoạn $[-\kappa,\kappa]$:
 \begin{equation}
-\text{phần thưởng}_t=\clip(D_t,-5,5).
+\text{phần thưởng}_t=\clip(D_t,-\kappa,\kappa).
 \label{eq:reward}
 \end{equation}
 
@@ -260,7 +260,7 @@ Thuật toán~\ref{alg:train} tóm tắt quy trình huấn luyện. Mỗi vòng 
 
 \textit{Pha thu thập (rollout).} Tác tử chạy tuần tự qua toàn bộ các ngày quyết định của tập huấn luyện theo thứ tự thời gian, tạo thành \emph{một} quỹ đạo. Tại mỗi bước, mô hình tính $Z_t$, lấy mẫu hành động, môi trường trả về lợi suất ròng và phần thưởng. Pha này không tính gradient; hành động, logarit xác suất và giá trị ước lượng được lưu lại.
 
-\textit{Pha cập nhật.} Lợi thế được tính bằng GAE~\eqref{eq:gae} với $\gamma=0{,}99$, $\lambda=0{,}95$ rồi chuẩn hóa về trung bình không và phương sai đơn vị. Trong mỗi epoch, phép tính xuôi qua bộ mã hóa và mạng đồ thị được \emph{thực hiện lại} cho từng bước để gradient của hàm mất mát~\eqref{eq:ppo-loss} truyền ngược qua cả ba khối; gradient được cộng dồn trên toàn bộ quỹ đạo, cắt chuẩn về 1 rồi cập nhật một lần bằng Adam \cite{kingma2015}. Như vậy mỗi vòng lặp gồm $E_{\mathrm{ppo}}=4$ bước gradient trên toàn lô.
+\textit{Pha cập nhật.} Lợi thế được tính bằng GAE~\eqref{eq:gae} với hệ số chiết khấu $\gamma$ và tham số $\lambda$ rồi chuẩn hóa về trung bình không và phương sai đơn vị. Trong mỗi epoch, phép tính xuôi qua bộ mã hóa và mạng đồ thị được \emph{thực hiện lại} cho từng bước để gradient của hàm mất mát~\eqref{eq:ppo-loss} truyền ngược qua cả ba khối; gradient được cộng dồn trên toàn bộ quỹ đạo, cắt chuẩn rồi cập nhật một lần bằng Adam \cite{kingma2015}. Như vậy mỗi vòng lặp gồm $E_{\mathrm{ppo}}$ bước gradient trên toàn lô.
 
 \textit{Chọn mô hình.} Sau mỗi vòng lặp, chính sách tất định được chạy trên tập kiểm định ở chế độ đánh giá (tắt dropout) và tỷ số Sharpe quy năm được ghi lại; bộ tham số có tỷ số Sharpe kiểm định cao nhất được giữ làm mô hình cuối cùng.
 
@@ -273,17 +273,17 @@ Thuật toán~\ref{alg:train} tóm tắt quy trình huấn luyện. Mỗi vòng 
 \Ensure Tham số $\theta^{*}$ của bộ mã hóa $f_{\mathrm{enc}}$, mạng đồ thị $f_{\mathrm{gat}}$ và tác tử $(\pi,V)$
 \State Dựng trước $(X_t,m_t,\bar A_t,R_t)$ cho mọi ngày quyết định $t$
 \For{vòng lặp $=1,\dots,N_{\mathrm{iter}}$}
-  \State Khởi tạo lại bộ ước lượng DSR (12 bước làm nóng); $\tilde w_{0}\gets 0$
+  \State Khởi tạo lại bộ ước lượng DSR ($L_w$ bước làm nóng); $\tilde w_{0}\gets 0$
   \For{mỗi ngày quyết định $t$ của tập huấn luyện} \Comment{pha thu thập, không gradient}
     \State $Z_t\gets f_{\mathrm{gat}}\big(m_t\odot f_{\mathrm{enc}}(X_t),\bar A_t\big)$
     \State Lấy mẫu $w_t\sim\Dir(\alpha(Z_t))$; lưu $\log\pi(w_t\mid Z_t)$ và $V(Z_t)$
     \State $\tilde w_t\gets\Pi_{K,w_{\max}}(w_t)$;\quad $r_t\gets\tilde w_t\T R_t-c\lVert\tilde w_t-\tilde w_{t-1}\rVert_1$
-    \State Phần thưởng $\gets\clip(D_t,-5,5)$ với $D_t$ theo~\eqref{eq:dsr}
+    \State Phần thưởng $\gets\clip(D_t,-\kappa,\kappa)$ với $D_t$ theo~\eqref{eq:dsr}
   \EndFor
   \State Tính lợi thế $\hat A_t$ bằng GAE và mục tiêu $\hat G_t$; chuẩn hóa $\hat A_t$
   \For{epoch $=1,\dots,E_{\mathrm{ppo}}$} \Comment{pha cập nhật}
     \State Tính lại $Z_t$ có gradient cho mọi $t$; cộng dồn gradient của hàm mất mát~\eqref{eq:ppo-loss}
-    \State Cắt chuẩn gradient về 1; cập nhật $\theta$ bằng Adam
+    \State Cắt chuẩn gradient; cập nhật $\theta$ bằng Adam
   \EndFor
   \State Tính tỷ số Sharpe của chính sách tất định trên tập kiểm định (tắt dropout); lưu $\theta$ nếu tốt nhất
 \EndFor
@@ -291,7 +291,7 @@ Thuật toán~\ref{alg:train} tóm tắt quy trình huấn luyện. Mỗi vòng 
 \end{algorithmic}
 \end{algorithm}
 
-Bảng~\ref{tab:hyper} liệt kê các siêu tham số. Chúng được giữ cố định cho mọi thực nghiệm; luận văn không tinh chỉnh siêu tham số trên tập kiểm tra. Các giá trị PPO ($\epsilon=0{,}2$, 4 epoch, $\gamma$, $\lambda$, $c_v$, $c_e$, tốc độ học) là giá trị mặc định thông dụng của thuật toán \cite{schulman2017}. Số vòng lặp 12 (48 bước gradient) được giữ từ cấu hình của bài báo \cite{tran2026dynamic} và phù hợp với ngân sách tính toán (12--14 phút mỗi lần huấn luyện trên một nhân CPU, cho phép chạy 10 hạt giống cho mọi cấu hình). Vì số vòng lặp không được chọn bằng tối ưu, Mục~\ref{sec:curve} kiểm tra trực tiếp ảnh hưởng của nó bằng đường cong học trên 48 vòng lặp (192 bước gradient), và kiểm tra ảnh hưởng của số tham số bằng hai mô hình thu nhỏ.
+Các mục trên mô tả phương pháp bằng ký hiệu; Bảng~\ref{tab:hyper} cho giá trị cụ thể của từng ký hiệu trong cài đặt của luận văn. Các giá trị này được giữ cố định cho mọi thực nghiệm; luận văn không tinh chỉnh siêu tham số trên tập kiểm tra. Các giá trị PPO ($\epsilon=0{,}2$, 4 epoch, $\gamma$, $\lambda$, $c_v$, $c_e$, tốc độ học) là giá trị mặc định thông dụng của thuật toán \cite{schulman2017}. Số vòng lặp $N_{\mathrm{iter}}=12$ (48 bước gradient) được giữ từ cấu hình của bài báo \cite{tran2026dynamic} và phù hợp với ngân sách tính toán (12--14 phút mỗi lần huấn luyện trên một nhân CPU, cho phép chạy 10 hạt giống cho mọi cấu hình). Vì số vòng lặp không được chọn bằng tối ưu, Mục~\ref{sec:curve} kiểm tra trực tiếp ảnh hưởng của nó bằng đường cong học trên 48 vòng lặp (192 bước gradient), và kiểm tra ảnh hưởng của số tham số bằng hai mô hình thu nhỏ.
 
 \begin{table}[ht]
 \centering\small
@@ -304,18 +304,18 @@ Thành phần & Tham số & Giá trị \\
 Dữ liệu & Cửa sổ đặc trưng $T$; số đặc trưng $F$ & 60 phiên; 19 \\
  & Ràng buộc danh mục & $K=20$ mã, $w_{\max}=10\%$ \\
  & Phí giao dịch $c$ & 10 điểm cơ bản trên giá trị luân chuyển \\
-Đồ thị & Thước đo; cửa sổ; ngưỡng & $|\rho|$ Pearson; 250 phiên (đối chứng: 60); $\tau=0{,}30$ \\
+Đồ thị & Thước đo; cửa sổ $T_c$; ngưỡng $\tau$ & $|\rho|$ Pearson; 250 phiên (đối chứng: 60); $0{,}30$ \\
  & Số quan sát chung tối thiểu & 30 phiên \\
-Bộ mã hóa & Kiến trúc & Transformer pre-norm, 2 tầng, 4 đầu, $d=64$, FFN 256 \\
- & Gộp; dropout & trung bình theo thời gian; $0{,}1$ \\
-GAT & Tầng 1 / tầng 2 & 4 đầu $\times$ 16 chiều (ghép), ELU / 1 đầu $\times$ 64 chiều \\
+Bộ mã hóa & Kiến trúc; $n_a$; $D$; $d_{\mathrm{ff}}$ & Transformer pre-norm, 2 tầng; 4 đầu; 64; 256 \\
+ & Gộp; dropout $p$ & trung bình theo thời gian; $0{,}1$ \\
+GAT & Tầng 1 / tầng 2 & 4 đầu $\times$ 16 chiều (ghép), ELU / 1 đầu $\times$ 64 chiều; LeakyReLU 0,2 \\
 Tác tử & Actor / critic & MLP 64--64--1 (theo từng mã) / MLP 64--64--1 (sau gộp trung bình) \\
  & Chính sách & Dirichlet, $\alpha_i=\softplus(u_i)+10^{-3}$ \\
 PPO & $\epsilon$; epoch mỗi vòng; $\gamma$; $\lambda$ & $0{,}2$; 4; $0{,}99$; $0{,}95$ \\
  & $c_v$; $c_e$; cắt gradient & $0{,}5$; $0{,}01$; chuẩn $\le 1$ \\
  & Bộ tối ưu; tốc độ học & Adam; $3\times10^{-4}$ \\
-Phần thưởng & DSR: $\eta$; làm nóng; biên độ cắt & $0{,}01$; 12 bước; $\pm5$ \\
-Huấn luyện & Số vòng lặp PPO & 12 (48 bước gradient) \\
+Phần thưởng & DSR: $\eta$; làm nóng $L_w$; biên độ cắt $\kappa$ & $0{,}01$; 12 bước; 5 \\
+Huấn luyện & Số vòng lặp PPO $N_{\mathrm{iter}}$ & 12 (48 bước gradient) \\
 Chọn mô hình & Tiêu chí & Tỷ số Sharpe cao nhất trên tập kiểm định \\
 \bottomrule
 \end{tabular}

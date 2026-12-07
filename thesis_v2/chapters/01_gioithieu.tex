@@ -13,12 +13,11 @@ Việc kết hợp GNN với RL đã được nghiên cứu trên một số th�
 
 Tại ngày giao dịch đầu tiên của mỗi tháng, mô hình nhận thông tin quá khứ -- chuỗi 60 phiên của 19 đặc trưng cho từng mã và đồ thị tương quan giữa các mã -- và trả về một véc-tơ tỷ trọng không âm, có tổng bằng 1, gồm tối đa 20 mã và mỗi mã không quá 10\% giá trị danh mục. Lợi suất của danh mục trong tháng tiếp theo, trừ phí giao dịch, là kết quả của quyết định đó. Tiêu chí đánh giá chính là tỷ số Sharpe, kèm mức sụt giảm tối đa và tỷ số Calmar.
 
-Mục tiêu tổng quát của luận văn là nghiên cứu \emph{tính khả thi} của một mô hình học sâu lai (GNN + RL) khai thác quan hệ tương quan dài hạn để phân bổ danh mục cổ phiếu Việt Nam. Luận văn không đặt mục tiêu tạo ra một hệ thống vượt trội thị trường, mà trả lời bốn câu hỏi:
+Câu hỏi nghiên cứu chính của luận văn là: \emph{liệu có một phương pháp học sâu lai (GNN + RL) khai thác quan hệ tương quan dài hạn giữa các cổ phiếu cho hiệu quả phân bổ danh mục tốt hơn các phương pháp hiện có trên thị trường Việt Nam hay không?} Luận văn không đặt mục tiêu tạo ra một hệ thống giao dịch vượt trội thị trường, mà xem xét câu hỏi này dưới góc độ tính khả thi. Để trả lời, câu hỏi chính được tách thành ba câu hỏi nhỏ, mỗi câu tương ứng với một chương:
 \begin{enumerate}
-  \item Quan hệ tương quan dài hạn giữa các cổ phiếu Việt Nam có tồn tại, có cấu trúc và bền vững ngoài mẫu không?
-  \item Có thể huấn luyện đầu--cuối một mô hình Transformer--GAT--PPO trên tập cổ phiếu thay đổi theo thời gian, luôn tạo danh mục hợp lệ và không dùng thông tin tương lai không?
-  \item Mô hình hoạt động ra sao so với các chiến lược đối chứng, ổn định đến đâu qua các hạt giống và qua nhiều năm?
-  \item Thành phần nào -- đồ thị dài hạn, bộ mã hóa hay bước học tăng cường -- thực sự tạo ra giá trị?
+  \item \textit{Hiện có những phương pháp nào?} Các phương pháp truyền thống, học sâu, học tăng cường và mô hình lai dựa trên đồ thị giải quyết bài toán ra sao, ưu nhược điểm của từng nhóm là gì, và còn khoảng trống nào cho thị trường Việt Nam (Chương~\ref{ch:tongquan}).
+  \item \textit{Xây dựng và huấn luyện mô hình như thế nào?} Quan hệ tương quan dài hạn có tồn tại, có cấu trúc và bền vững ngoài mẫu không; nên dựng đồ thị từ quan hệ đó ra sao; và làm thế nào để huấn luyện đầu--cuối một mô hình Transformer--GAT--PPO trên tập cổ phiếu thay đổi theo thời gian, luôn tạo danh mục hợp lệ và không dùng thông tin tương lai (Chương~\ref{ch:mohinh}).
+  \item \textit{So sánh và đánh giá như thế nào?} So với các chiến lược đối chứng, mô hình hoạt động ra sao và ổn định đến đâu qua các hạt giống, qua nhiều năm và trên tập cổ phiếu thanh khoản tốt; và thành phần nào -- đồ thị dài hạn, bộ mã hóa hay bước học tăng cường -- thực sự tạo ra giá trị (Chương~\ref{ch:thucnghiem}).
 \end{enumerate}
 
 \section{Đối tượng, phạm vi và phương pháp nghiên cứu}
@@ -44,11 +43,11 @@ Một phần nội dung của luận văn đã được công bố trong bài b�
 
 \section{Bố cục của luận văn}
 
-Ngoài chương Giới thiệu này, luận văn gồm bốn chương, theo đúng thứ tự các mục của bài báo \cite{tran2026dynamic}:
+Ngoài chương Giới thiệu này, luận văn gồm ba chương nội dung và phần Kết luận, theo đúng thứ tự các mục của bài báo \cite{tran2026dynamic}:
 \begin{itemize}
   \item \textbf{Chương~\ref{ch:tongquan} -- Các nghiên cứu liên quan:} học sâu và học tăng cường cho tối ưu hóa danh mục; tối ưu hóa danh mục dựa trên đồ thị; khoảng trống nghiên cứu.
   \item \textbf{Chương~\ref{ch:mohinh} -- Phương pháp:} phát biểu bài toán, xây dựng đồ thị tương quan dài hạn (kèm bằng chứng dữ liệu), biểu diễn Transformer--GAT và huấn luyện PPO với phần thưởng DSR.
   \item \textbf{Chương~\ref{ch:thucnghiem} -- Thực nghiệm:} thiết lập thực nghiệm và dữ liệu, kết quả tổng thể, phân tích loại bỏ thành phần và thảo luận.
-  \item \textbf{Chương~\ref{ch:ketluan} -- Kết luận:} các kết luận chính, hạn chế và hướng nghiên cứu tiếp theo.
+  \item \textbf{Kết luận} (không đánh số chương): các kết luận chính, hạn chế và hướng nghiên cứu tiếp theo.
 \end{itemize}
 Nền tảng lý thuyết, chi tiết xử lý dữ liệu, các thí nghiệm bổ sung, mã nguồn và phần đối chiếu với bài báo được trình bày ở Phụ lục~\ref{ch:lythuyet}--\ref{app:paper}.

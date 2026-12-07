@@ -1,7 +1,9 @@
-\chapter{KẾT LUẬN}
-\label{ch:ketluan}
+\chapter*{KẾT LUẬN}
+\addcontentsline{toc}{chapter}{KẾT LUẬN}
+\markboth{KẾT LUẬN}{KẾT LUẬN}
 
-\section{Kết luận}
+\section*{Kết quả đạt được}
+\addcontentsline{toc}{section}{Kết quả đạt được}
 
 Luận văn đã nghiên cứu tính khả thi của một mô hình học sâu lai, kết hợp mạng nơ-ron đồ thị với học tăng cường, trong bài toán phân bổ danh mục cho nhóm cổ phiếu có quan hệ tương quan dài hạn tại thị trường chứng khoán Việt Nam. Mục tiêu của luận văn không phải là tạo ra một hệ thống giao dịch vượt trội thị trường, mà là kiểm chứng xem phương pháp có thể được xây dựng và vận hành đúng đắn trên dữ liệu thực hay không, đánh giá khách quan hành vi của nó và xác định các điều kiện cần cho việc phát triển tiếp theo.
 
@@ -21,17 +23,17 @@ Về kết quả thực nghiệm trên giai đoạn kiểm tra chính 2024--2025
   \item \textit{Ưu thế thu hẹp trên cổ phiếu thanh khoản tốt.} Khi chỉ giữ các cổ phiếu thanh khoản tốt -- loại 30\% mã có chỉ số Amihud cao nhất, các mã có trên 25\% số phiên giá đứng yên trong 60 phiên gần nhất và các mã thiếu dữ liệu thanh khoản, còn khoảng 101 trên 163 mã -- tỷ số Sharpe của mô hình giảm còn $0{,}80\pm0{,}22$ (10 hạt giống), chỉ cao hơn phân bổ đều trên cùng tập (0,66) một khoảng nhỏ, và ưu thế về rủi ro không còn. Một phần kết quả trên tập đầy đủ vì vậy gắn với nhóm cổ phiếu khó giao dịch.
 \end{itemize}
 
-Như vậy, câu trả lời cho câu hỏi nghiên cứu là: việc kết hợp mạng nơ-ron đồ thị trên quan hệ tương quan dài hạn với học tăng cường để phân bổ danh mục cổ phiếu Việt Nam là khả thi và có cơ sở; giá trị đã được xác nhận rõ nhất nằm ở cấu trúc đồ thị dài hạn, thành phần học tăng cường tuy tốt hơn học có giám sát nhưng chưa vượt rõ một quy tắc đơn giản dựa trên chính đồ thị đó, và khả năng áp dụng thực tế còn bị giới hạn bởi vấn đề thanh khoản.
+Như vậy, trả lời câu hỏi nghiên cứu chính -- liệu mô hình lai khai thác quan hệ tương quan dài hạn có hiệu quả hơn các phương pháp hiện có hay không: (i) mô hình \emph{tốt hơn} các phương pháp không lựa chọn (phân bổ đều, danh mục ngẫu nhiên) và các biến thể dùng đồ thị ngắn hạn hoặc không dùng đồ thị, trong đó ưu thế so với đồ thị ngắn hạn có ý nghĩa thống kê; (ii) mô hình \emph{chưa tốt hơn có ý nghĩa thống kê} các mốc mạnh -- VN-Index và danh mục trung bình--phương sai -- trên cả hai giai đoạn đánh giá; (iii) giá trị đã được xác nhận rõ nhất nằm ở cấu trúc đồ thị dài hạn, còn thành phần học tăng cường tuy tốt hơn học có giám sát nhưng chưa vượt rõ một quy tắc đơn giản dựa trên chính đồ thị đó. Phương pháp vì vậy khả thi và có cơ sở, nhưng khả năng áp dụng thực tế còn bị giới hạn bởi vấn đề thanh khoản.
 
-\section{Hạn chế}
-\label{sec:hanche}
+\section*{Hạn chế}
+\addcontentsline{toc}{section}{Hạn chế}
 
 Các kết luận trên cần được hiểu trong các giới hạn sau. Các chênh lệch so với chiến lược truyền thống chưa có ý nghĩa thống kê, kể cả trên giai đoạn sáu năm; kiểm định cuốn chiếu và thí nghiệm trên tập thanh khoản mới có 4--10 hạt giống cho mỗi cấu hình, và kết quả còn phân tán đáng kể giữa các hạt giống. Danh mục của mô hình nghiêng về các cổ phiếu kém thanh khoản và ưu thế thu hẹp khi loại chúng ra, trong khi mô hình chi phí chỉ gồm phí tuyến tính 10 điểm cơ bản và chưa xét tác động giá hay giới hạn khối lượng; hiệu quả thực tế khi triển khai có thể thấp hơn. Phép điều chỉnh giá chỉ xử lý được các sự kiện doanh nghiệp lớn và chưa tính cổ tức tiền mặt. Tập cổ phiếu không gồm các mã đã hủy niêm yết. Quy mô huấn luyện nhỏ và chưa có tinh chỉnh siêu tham số. Dữ liệu tin tức chưa được tích hợp, và quan hệ dài hạn mới được đo bằng tương quan Pearson.
 
 Phân tích chi tiết từng hạn chế được trình bày ở Phụ lục~\ref{sec:hanche-detail}.
 
-\section{Hướng nghiên cứu tiếp theo}
-\label{sec:caitien}
+\section*{Hướng nghiên cứu tiếp theo}
+\addcontentsline{toc}{section}{Hướng nghiên cứu tiếp theo}
 
 Từ các kết quả và hạn chế trên, luận văn đề xuất các hướng nghiên cứu sau.
 

@@ -31,7 +31,7 @@ Vĩ mô & Ngày/tháng & Bloomberg & Lạm phát (CPI so với cùng kỳ, theo 
 \subsection{Tập cổ phiếu và điều kiện đủ điều kiện đầu tư}
 \label{sec:universe}
 
-Tập cổ phiếu ban đầu gồm các mã từng có vốn hóa trên 5.000 tỷ đồng tại ít nhất một mốc xét trong giai đoạn 2015--2025. Sau khi loại hai chứng chỉ quỹ ETF và chín mã không còn dữ liệu giao dịch (do hủy niêm yết hoặc sáp nhập), tập dữ liệu còn $N=222$ mã, gồm cổ phiếu niêm yết trên HOSE, HNX và một số cổ phiếu vốn hóa lớn đăng ký giao dịch trên UPCoM. Việc loại các mã đã hủy niêm yết tạo ra thiên lệch kẻ sống sót (survivorship bias) \cite{brown1992}; hạn chế này được thảo luận ở Mục~\ref{sec:hanche}.
+Tập cổ phiếu ban đầu gồm các mã từng có vốn hóa trên 5.000 tỷ đồng tại ít nhất một mốc xét trong giai đoạn 2015--2025. Sau khi loại hai chứng chỉ quỹ ETF và chín mã không còn dữ liệu giao dịch (do hủy niêm yết hoặc sáp nhập), tập dữ liệu còn $N=222$ mã, gồm cổ phiếu niêm yết trên HOSE, HNX và một số cổ phiếu vốn hóa lớn đăng ký giao dịch trên UPCoM. Việc loại các mã đã hủy niêm yết tạo ra thiên lệch kẻ sống sót (survivorship bias) \cite{brown1992}; hạn chế này được thảo luận ở phần Hạn chế trong Kết luận.
 
 Không phải mã nào cũng được phép đầu tư tại mọi thời điểm. Tại mỗi phiên $s$, cổ phiếu $i$ được gắn nhãn đủ điều kiện $m_i(s)=1$ nếu thỏa mãn đồng thời:
 \begin{itemize}
@@ -93,6 +93,15 @@ Nhóm & Đặc trưng & Định nghĩa \\
 \textit{Nhóm tài chính doanh nghiệp} mô tả định giá, khả năng sinh lời, tăng trưởng và cơ cấu vốn. Các chỉ số tính từ báo cáo tài chính quý chỉ thay đổi khi có báo cáo mới.
 
 \textit{Nhóm vĩ mô} mô tả môi trường chung. Các biến này có cùng giá trị cho mọi cổ phiếu trong một phiên; chúng không giúp phân biệt các mã với nhau tại một thời điểm nhưng cho mô hình biết bối cảnh thị trường.
+
+\textit{Mức độ liên quan giữa các đặc trưng.} Để kiểm tra các đặc trưng có trùng lặp thông tin hay không, luận văn tính hệ số tương quan hạng Spearman giữa các đặc trưng trên giai đoạn huấn luyện 2016--2022 (Hình~\ref{fig:featcorr}). Với 14 đặc trưng theo từng mã, tương quan được tính theo mặt cắt ngang tại mỗi ngày (lấy mẫu 5 phiên một lần, 350 ngày) rồi lấy trung bình; với 5 biến vĩ mô, vốn giống nhau cho mọi mã, tương quan được tính trên chuỗi thời gian. Trong 101 cặp, trung vị của $|\rho|$ chỉ là 0,08; chỉ 8 cặp có $|\rho|>0{,}5$ và 3 cặp có $|\rho|>0{,}7$: RSI 14 phiên với động lượng 20 phiên (0,81), độ biến động 20 phiên với 60 phiên (0,77), và động lượng 60 phiên với tỷ số trung bình động (0,75). Cả ba cặp đều nằm trong nhóm kỹ thuật và đều là hệ quả của cách định nghĩa: các chỉ báo này cùng được tính từ chuỗi giá trên những cửa sổ chồng lấn. Giữa nhóm tài chính, tương quan cao nhất là P/B với ROE (0,50) và P/E với ROE ($-0{,}44$); giữa các biến vĩ mô, cao nhất là lợi suất trái phiếu với lãi suất liên ngân hàng (0,45). Như vậy, các đặc trưng kỹ thuật có một mức dư thừa nhất định, còn các nhóm tài chính và vĩ mô mang thông tin phần lớn độc lập. Mức dư thừa này không gây vấn đề đa cộng tuyến như trong hồi quy tuyến tính, vì tầng chiếu đầu vào của bộ mã hóa học tổ hợp tuyến tính của các đặc trưng; tuy vậy, nó gợi ý rằng bộ đặc trưng kỹ thuật có thể được rút gọn mà không mất nhiều thông tin.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{feature_corr.pdf}
+\caption{Tương quan hạng Spearman giữa 19 đặc trưng trên giai đoạn 2016--2022 (đặc trưng theo mã: trung bình tương quan mặt cắt ngang; biến vĩ mô: tương quan chuỗi thời gian). Các ô có $|\rho|\ge0{,}5$ được ghi giá trị.}
+\label{fig:featcorr}
+\end{figure}
 
 \subsection{Chia dữ liệu}
 
@@ -445,7 +454,7 @@ Mục~\ref{sec:graph-role} cho thấy mô hình nghiêng về các cổ phiếu 
 
 \textit{Đồ thị dài hạn vẫn tốt hơn đồ thị ngắn hạn trên tập thanh khoản.} Với đồ thị ngắn hạn, mô hình đã huấn luyện chỉ đạt $0{,}46\pm0{,}50$ (5 hạt giống) và mạng chưa huấn luyện đạt $0{,}52\pm0{,}31$, thấp hơn đồ thị dài hạn khoảng 0,35 ở cả hai trường hợp. So sánh theo cặp cùng hạt giống, đồ thị dài hạn cao hơn ở bốn trong năm hạt giống; đồ thị ngắn hạn cũng phân tán hơn nhiều (một hạt giống có tỷ số Sharpe âm) và có mức luân chuyển cao hơn (1,13 so với 0,88). Với mạng chưa huấn luyện, chênh lệch 0,35 lớn gấp khoảng năm lần sai số chuẩn. Như vậy, kết luận về vai trò của đồ thị tương quan dài hạn không phụ thuộc vào nhóm cổ phiếu kém thanh khoản.
 
-\textit{Diễn giải.} Kết quả này cho thấy một phần đáng kể ưu thế của mô hình trên tập cổ phiếu đầy đủ -- đặc biệt là độ biến động và mức sụt giảm thấp -- gắn với các cổ phiếu kém thanh khoản. Như đã thảo luận ở Mục~\ref{sec:graph-role}, giá của các cổ phiếu này phản ứng chậm nên vừa ít tương quan với thị trường vừa có độ biến động đo được thấp hơn rủi ro thực. Khi loại chúng ra, mô hình vẫn vận hành đúng, vẫn cho kết quả không kém phân bổ đều và danh mục ngẫu nhiên, nhưng không còn thể hiện lợi thế rõ rệt. Đây là một hạn chế quan trọng đối với khả năng áp dụng thực tế và được thảo luận thêm ở Mục~\ref{sec:hanche}. Ngược lại, ưu thế của đồ thị dài hạn so với đồ thị ngắn hạn vẫn được giữ nguyên trên tập này.
+\textit{Diễn giải.} Kết quả này cho thấy một phần đáng kể ưu thế của mô hình trên tập cổ phiếu đầy đủ -- đặc biệt là độ biến động và mức sụt giảm thấp -- gắn với các cổ phiếu kém thanh khoản. Như đã thảo luận ở Mục~\ref{sec:graph-role}, giá của các cổ phiếu này phản ứng chậm nên vừa ít tương quan với thị trường vừa có độ biến động đo được thấp hơn rủi ro thực. Khi loại chúng ra, mô hình vẫn vận hành đúng, vẫn cho kết quả không kém phân bổ đều và danh mục ngẫu nhiên, nhưng không còn thể hiện lợi thế rõ rệt. Đây là một hạn chế quan trọng đối với khả năng áp dụng thực tế và được thảo luận thêm ở phần Hạn chế trong Kết luận. Ngược lại, ưu thế của đồ thị dài hạn so với đồ thị ngắn hạn vẫn được giữ nguyên trên tập này.
 
 \subsection{Ảnh hưởng của nhóm cổ phiếu vốn hóa lớn đến VN-Index}
 \label{sec:vingroup}
@@ -506,7 +515,7 @@ Hai kiểm tra phụ được trình bày ở Phụ lục~\ref{app:extra}. Thứ
 \subsection{Đánh giá tính khả thi của phương pháp}
 \label{sec:feasibility}
 
-Mục tiêu của luận văn là trả lời câu hỏi: mô hình lai GNN + RL khai thác quan hệ tương quan dài hạn có khả thi trên thị trường Việt Nam không? Bảng~\ref{tab:feasibility} tổng hợp câu trả lời theo các câu hỏi nghiên cứu đặt ra ở Chương~\ref{ch:gioithieu}.
+Câu hỏi nghiên cứu chính của luận văn là liệu mô hình lai GNN + RL khai thác quan hệ tương quan dài hạn có hiệu quả hơn các phương pháp hiện có trên thị trường Việt Nam hay không. Bảng~\ref{tab:feasibility} tổng hợp câu trả lời theo các khía cạnh của câu hỏi này.
 
 \begin{table}[ht]
 \centering\small
